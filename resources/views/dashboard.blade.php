@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriveGuard - LTO Telemetry Dashboard</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo.jpg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet.js & Heatmap -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+
+    <!-- Chart.js for Donut Chart -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-[#F9FAFB] text-slate-800 antialiased">
+
+    <div class="flex min-h-screen">
+
+        <!-- Left White Sidebar (TailAdmin Style) -->
+        <aside class="w-64 bg-white border-r border-slate-200 hidden lg:flex flex-col justify-between fixed inset-y-0 left-0 z-30">
+            <div>
+                <!-- Brand Logo -->
+                <div class="h-16 flex items-center px-6 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <img src="{{ asset('images/logo.jpg') }}" alt="DriveGuard Logo" class="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-200">
+                        <span class="text-xl font-bold text-slate-900 tracking-tight">DriveGuard</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <div class="px-4 py-6 space-y-6">
+                    <div>
+                        <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Menu</p>
+                        <nav class="space-y-1">
+                            <a href="{{ route('dashboard') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg bg-[#ECF3FF] text-[#465FFF] font-medium text-sm">
+                                <span class="flex items-center gap-3">
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                                    </svg>
+                                    Telemetry Dashboard
+                                </span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700">LIVE</span>
+                            </a>
+
+                            <a href="{{ route('drivers.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition">
+                                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                                </svg>
+                                Manage Drivers
+                            </a>
+                        </nav>
+                    </div>
+
+                    <div>
+                        <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Reports</p>
+                        <nav class="space-y-1">
+                          <form method="GET" action="{{ route('dashboard.export-pdf') }}" class="flex items-center gap-2">
+    <select name="range" class="px-3 py-2 text-sm border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+        <option value="all">All Time</option>
+        <option value="today">Today</option>
+        <option value="week">This Week</option>
+        <option value="month">This Month</option>
+    </select>
+    <button type="submit" class="px-3.5 py-2 text-sm font-medium text-white bg-[#465FFF] hover:bg-blue-700 rounded-lg transition">
+        Export PDF
+    </button>
+</form>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Promo/Info Card (TailAdmin Style) -->
+            <div class="p-4">
+                <div class="bg-[#F9FAFB] border border-slate-200 rounded-xl p-4 text-center">
+                    <p class="text-sm font-semibold text-slate-900">LTO Mati District Office</p>
+                    <p class="text-xs text-slate-500 mt-1">Edge-IoT Driver Drowsiness Enforcement System</p>
+                    <a href="{{ route('dashboard.export-pdf') }}" class="mt-3 block w-full bg-[#465FFF] hover:bg-blue-700 text-white text-xs font-medium py-2 rounded-lg shadow-sm transition">
+                        Download Official Report
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Wrapper -->
+        <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+
+            <!-- Top Header Bar -->
+            <header class="h-16 bg-white border-b border-slate-200 sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+                <!-- Search Input -->
+                <form method="GET" action="{{ route('dashboard') }}" class="relative w-full max-w-md hidden sm:block">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                    <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search driver, license, or violation..."
+                        class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </form>
+
+                <!-- Right Profile & Actions -->
+                <div class="flex items-center gap-3 ml-auto">
+                    <a href="{{ route('drivers.index') }}" class="lg:hidden text-xs font-medium text-[#465FFF] bg-[#ECF3FF] px-3 py-1.5 rounded-lg">
+                        Drivers
+                    </a>
+
+                    <!-- Auto-Refresh Toggle -->
+                    <label class="inline-flex items-center gap-2 cursor-pointer bg-slate-50 border border-slate-200 px-3 py-1.5 rounded-lg">
+                        <input type="checkbox" id="autoRefreshToggle" class="sr-only peer">
+                        <div class="w-8 h-4 bg-slate-300 rounded-full peer peer-checked:bg-emerald-500 relative transition after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-3 after:w-3 after:transition-all peer-checked:after:translate-x-4"></div>
+                        <span class="text-xs font-semibold text-slate-600">Live (15s)</span>
+                    </label>
+
+                    <div class="flex items-center gap-3 pl-2 border-l border-slate-200">
+                        <div class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold">
+                            LTO
+                        </div>
+                        <div class="hidden sm:block text-left">
+                            <p class="text-sm font-semibold text-slate-800 leading-tight">{{ Auth::user()->name ?? 'LTO Admin' }}</p>
+                            <p class="text-xs text-slate-500">Region XI Telemetry</p>
+                        </div>
+                    </div>
+
+                    <!-- Logout Button -->
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" title="Logout"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+                            </svg>
+                            <span class="hidden sm:inline">Logout</span>
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <!-- Dashboard Content -->
+            <main class="p-4 sm:p-6 lg:p-8 space-y-6">
+
+                <!-- Flash Message -->
+                @if(session('success'))
+                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm font-medium">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                <!-- 4 KPI Stat Cards (TailAdmin Style) -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    <!-- Card 1 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm font-medium text-slate-500">Total Violations</p>
+                            <span class="w-9 h-9 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-4 flex items-end justify-between">
+                            <div>
+                                <h3 class="text-3xl font-bold text-slate-900">{{ number_format($totalViolations) }}</h3>
+                                <p class="text-xs text-slate-400 mt-1">All-time logged</p>
+                            </div>
+                            <span class="text-xs font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">Active</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 2 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm font-medium text-slate-500">Registered Drivers</p>
+                            <span class="w-9 h-9 rounded-lg bg-[#ECF3FF] text-[#465FFF] flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-4 flex items-end justify-between">
+                            <div>
+                                <h3 class="text-3xl font-bold text-slate-900">{{ number_format($totalDrivers) }}</h3>
+                                <p class="text-xs text-slate-400 mt-1">Admin-provisioned</p>
+                            </div>
+                            <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Verified</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 3 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm font-medium text-slate-500">Alerts Today</p>
+                            <span class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-4 flex items-end justify-between">
+                            <div>
+                                <h3 class="text-3xl font-bold text-slate-900">{{ number_format($todayViolations) }}</h3>
+                                <p class="text-xs text-slate-400 mt-1">{{ now()->format('M d, Y') }}</p>
+                            </div>
+                            <span class="text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">24h</span>
+                        </div>
+                    </div>
+
+                    <!-- Card 4 -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm font-medium text-slate-500">Avg. Speed</p>
+                            <span class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 13.5l10.5-11.25L12 10.5h8.25L9.75 21.75 12 13.5H3.75z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-4 flex items-end justify-between">
+                            <div>
+                                <h3 class="text-3xl font-bold text-slate-900">{{ $avgSpeed }} <span class="text-base font-medium text-slate-400">km/h</span></h3>
+                                <p class="text-xs text-slate-400 mt-1">At time of violation</p>
+                            </div>
+                            <span class="text-xs font-semibold text-slate-600 bg-slate-100 px-2 py-0.5 rounded-full">GPS</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Middle 2-Column Section: Spatial Heatmap (Left) + Donut Chart (Right) -->
+                <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                    <!-- Spatial Heatmap Card -->
+                    <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">High-Risk Route Spatial Heatmap</h2>
+                                <p class="text-xs text-slate-500">Real-time drowsiness hotspots across Mati City & Davao Oriental routes.</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
+                                <span class="w-2 h-2 rounded-full bg-red-500"></span>
+                                {{ count($heatmapData) }} Plotted GPS Points
+                            </span>
+                        </div>
+                        <div id="map" class="w-full rounded-xl border border-slate-200 flex-1" style="min-height: 360px; z-index: 1;"></div>
+                    </div>
+
+                    <!-- Violation Breakdown Donut Chart Card -->
+                    <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Violation Breakdown</h2>
+                            <p class="text-xs text-slate-500 mb-6">Distribution by detected driver state</p>
+                        </div>
+
+                        <div class="relative w-52 h-52 mx-auto my-2">
+                            <canvas id="violationDonut"></canvas>
+                            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                <span class="text-2xl font-bold text-slate-900">{{ $totalViolations }}</span>
+                                <span class="text-[11px] text-slate-400">Total Logs</span>
+                            </div>
+                        </div>
+
+                        <div class="mt-6 space-y-3 border-t border-slate-100 pt-4">
+                            @forelse($violationBreakdown as $index => $item)
+                                @php
+                                    $colors = ['bg-[#465FFF]', 'bg-[#38BDF8]', 'bg-[#A78BFA]', 'bg-[#F59E0B]', 'bg-[#EF4444]'];
+                                    $dotColor = $colors[$index % count($colors)];
+                                @endphp
+                                <div class="flex items-center justify-between text-sm">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="w-2.5 h-2.5 rounded-full {{ $dotColor }}"></span>
+                                        <span class="font-medium text-slate-700">{{ $item->violation_type }}</span>
+                                    </div>
+                                    <span class="font-semibold text-slate-900">{{ $item->total }}</span>
+                                </div>
+                            @empty
+                                <p class="text-xs text-center text-slate-400">No violation data yet.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bottom Table: Recent Violations (TailAdmin Style) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Recent Violation Logs</h2>
+                            <p class="text-xs text-slate-500">Synced telemetry events from active DriveGuard units</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
+                                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Filter logs..."
+                                    class="px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                <button type="submit" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition">
+                                    Filter
+                                </button>
+                            </form>
+                            <a href="{{ route('dashboard.export-pdf') }}" class="px-3.5 py-2 text-sm font-medium text-white bg-[#465FFF] hover:bg-blue-700 rounded-lg transition">
+                                Export PDF
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-100">
+                            <thead class="bg-[#F9FAFB]">
+                                <tr>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Driver</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Violation Type</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Speed</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Timestamp</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">GPS Location</th>
+                                    <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                @forelse($logs as $log)
+                                    <tr class="hover:bg-slate-50/70 transition">
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm font-semibold text-slate-900">{{ $log->driver->name ?? 'Unknown Driver' }}</div>
+                                            <div class="text-xs text-slate-400">{{ $log->driver->license_number ?? 'ID #' . $log->driver_id }}</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-red-50 text-red-600">
+                                                {{ $log->violation_type }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-700">
+                                            {{ number_format($log->speed, 1) }} km/h
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
+                                            {{ \Carbon\Carbon::parse($log->recorded_at)->format('M d, Y h:i A') }}
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
+                                            @if($log->gps_latitude != 0 && $log->gps_longitude != 0)
+                                                <a href="https://maps.google.com/?q={{ $log->gps_latitude }},{{ $log->gps_longitude }}" target="_blank"
+                                                    class="text-[#465FFF] hover:underline font-medium">
+                                                    {{ number_format($log->gps_latitude, 5) }}, {{ number_format($log->gps_longitude, 5) }}
+                                                </a>
+                                            @else
+                                                <span class="text-xs text-slate-400">No GPS Lock</span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-right">
+                                            <form action="{{ route('violations.destroy', $log->id) }}" method="POST" class="inline" onsubmit="return confirm('Delete this violation log?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" title="Delete log" class="text-slate-400 hover:text-red-600 transition p-1 rounded-lg hover:bg-red-50">
+                                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                                                    </svg>
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">
+                                            No telemetry logs found.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    @if($logs->hasPages())
+                        <div class="px-6 py-4 border-t border-slate-100">
+                            {{ $logs->links() }}
+                        </div>
+                    @endif
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Leaflet Heatmap Script -->
+    <script>
+        var map = L.map('map').setView([6.9534, 126.2167], 11);
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap contributors',
+            maxZoom: 18,
+        }).addTo(map);
+
+        var heatData = @json($heatmapData);
+
+        if (heatData.length > 0) {
+            L.heatLayer(heatData, {
+                radius: 25,
+                blur: 15,
+                maxZoom: 17,
+                gradient: {0.4: 'blue', 0.6: 'lime', 0.8: 'yellow', 1.0: 'red'}
+            }).addTo(map);
+        }
+    </script>
+
+    <!-- Chart.js Donut Script -->
+    <script>
+        const breakdownLabels = @json($violationBreakdown->pluck('violation_type'));
+        const breakdownCounts = @json($violationBreakdown->pluck('total'));
+
+        if (breakdownLabels.length > 0) {
+            new Chart(document.getElementById('violationDonut'), {
+                type: 'doughnut',
+                data: {
+                    labels: breakdownLabels,
+                    datasets: [{
+                        data: breakdownCounts,
+                        backgroundColor: ['#465FFF', '#38BDF8', '#A78BFA', '#F59E0B', '#EF4444'],
+                        borderWidth: 0,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    cutout: '72%',
+                    plugins: {
+                        legend: { display: false }
+                    }
+                }
+            });
+        }
+    </script>
+
+    <!-- Auto-Refresh Script -->
+    <script>
+        const toggle = document.getElementById('autoRefreshToggle');
+        let refreshTimer = null;
+
+        if (localStorage.getItem('driveguard_live') === 'true') {
+            toggle.checked = true;
+            refreshTimer = setInterval(() => window.location.reload(), 15000);
+        }
+
+        toggle.addEventListener('change', function () {
+            if (this.checked) {
+                localStorage.setItem('driveguard_live', 'true');
+                refreshTimer = setInterval(() => window.location.reload(), 15000);
+            } else {
+                localStorage.setItem('driveguard_live', 'false');
+                clearInterval(refreshTimer);
+            }
+        });
+    </script>
+</body>
+</html>

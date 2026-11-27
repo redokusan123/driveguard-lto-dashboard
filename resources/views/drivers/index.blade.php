@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriveGuard - LTO Driver Management</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/logo.jpg') }}">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-[#F9FAFB] text-slate-800 antialiased">
+
+    <div class="flex min-h-screen">
+
+        <!-- Left White Sidebar (TailAdmin Style) -->
+        <aside class="w-64 bg-white border-r border-slate-200 hidden lg:flex flex-col justify-between fixed inset-y-0 left-0 z-30">
+            <div>
+                <!-- Brand Logo -->
+                <div class="h-16 flex items-center px-6 border-b border-slate-100">
+                    <div class="flex items-center gap-3">
+                        <img src="{{ asset('images/logo.jpg') }}" alt="DriveGuard Logo" class="w-10 h-10 rounded-xl object-cover shadow-sm border border-slate-200">
+                        <span class="text-xl font-bold text-slate-900 tracking-tight">DriveGuard</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Menu -->
+                <div class="px-4 py-6 space-y-6">
+                    <div>
+                        <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Menu</p>
+                        <nav class="space-y-1">
+                            <a href="{{ route('dashboard') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition">
+                                <span class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6A2.25 2.25 0 016 3.75h2.25A2.25 2.25 0 0110.5 6v2.25a2.25 2.25 0 01-2.25 2.25H6a2.25 2.25 0 01-2.25-2.25V6zM3.75 15.75A2.25 2.25 0 016 13.5h2.25a2.25 2.25 0 012.25 2.25V18a2.25 2.25 0 01-2.25 2.25H6A2.25 2.25 0 013.75 18v-2.25zM13.5 6a2.25 2.25 0 012.25-2.25H18A2.25 2.25 0 0120.25 6v2.25A2.25 2.25 0 0118 10.5h-2.25a2.25 2.25 0 01-2.25-2.25V6zM13.5 15.75a2.25 2.25 0 012.25-2.25H18a2.25 2.25 0 012.25 2.25V18A2.25 2.25 0 0118 20.25h-2.25A2.25 2.25 0 0113.5 18v-2.25z" />
+                                    </svg>
+                                    Telemetry Dashboard
+                                </span>
+                            </a>
+
+                            <a href="{{ route('drivers.index') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#ECF3FF] text-[#465FFF] font-medium text-sm">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
+                                </svg>
+                                Manage Drivers
+                            </a>
+                        </nav>
+                    </div>
+
+                    <div>
+                        <p class="px-3 text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Reports</p>
+                        <nav class="space-y-1">
+                            <a href="{{ route('dashboard.export-pdf') }}" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition">
+                                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m2.25 0H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+                                </svg>
+                                Export PDF Summary
+                            </a>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Info Card -->
+            <div class="p-4">
+                <div class="bg-[#F9FAFB] border border-slate-200 rounded-xl p-4 text-center">
+                    <p class="text-sm font-semibold text-slate-900">LTO Mati District Office</p>
+                    <p class="text-xs text-slate-500 mt-1">Edge-IoT Driver Drowsiness Enforcement System</p>
+                    <a href="{{ route('dashboard.export-pdf') }}" class="mt-3 block w-full bg-[#465FFF] hover:bg-blue-700 text-white text-xs font-medium py-2 rounded-lg shadow-sm transition">
+                        Download Official Report
+                    </a>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content Wrapper -->
+        <div class="flex-1 lg:pl-64 flex flex-col min-w-0">
+
+            <!-- Top Header Bar -->
+            <header class="h-16 bg-white border-b border-slate-200 sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 lg:px-8">
+                <form method="GET" action="{{ route('drivers.index') }}" class="relative w-full max-w-md hidden sm:block">
+                    <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+                    </svg>
+                    <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search driver name, license, or plate..."
+                        class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </form>
+
+                <div class="flex items-center gap-3 ml-auto">
+                    <a href="{{ route('dashboard') }}" class="lg:hidden text-xs font-medium text-[#465FFF] bg-[#ECF3FF] px-3 py-1.5 rounded-lg">
+                        Dashboard
+                    </a>
+                    <div class="flex items-center gap-3 pl-2">
+                        <div class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold">
+                            LTO
+                        </div>
+                        <div class="hidden sm:block text-left">
+                            <p class="text-sm font-semibold text-slate-800 leading-tight">{{ Auth::user()->name ?? 'LTO Admin' }}</p>
+                            <p class="text-xs text-slate-500">Region XI Telemetry</p>
+                        </div>
+                    </div>
+
+                    <!-- Logout Button -->
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" title="Logout"
+                            class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
+                            </svg>
+                            <span class="hidden sm:inline">Logout</span>
+                        </button>
+                    </form>
+                </div>
+            </header>
+
+            <!-- Main Content -->
+            <main class="p-4 sm:p-6 lg:p-8 space-y-6">
+
+                <!-- Page Header -->
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div>
+                        <h1 class="text-2xl font-bold text-slate-900">Registered PUV Drivers</h1>
+                        <p class="text-sm text-slate-500 mt-0.5">Admin-provisioned accounts authorized to log in to the DriveGuard mobile app.</p>
+                    </div>
+                    <button onclick="openAddModal()" class="bg-[#465FFF] hover:bg-blue-700 text-white font-medium px-4 py-2.5 rounded-xl shadow-xs transition inline-flex items-center justify-center gap-2 text-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                        </svg>
+                        Register New Driver
+                    </button>
+                </div>
+
+                <!-- Flash Messages -->
+                @if(session('success'))
+                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm font-medium">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                @if($errors->any())
+                    <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm">
+                        <ul class="list-disc pl-5 space-y-1">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
+
+                <!-- KPI Summary Cards (TailAdmin Style) -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm font-medium text-slate-500">Total Provisioned Drivers</p>
+                            <span class="w-9 h-9 rounded-lg bg-[#ECF3FF] text-[#465FFF] flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-4 flex items-end justify-between">
+                            <div>
+                                <h3 class="text-3xl font-bold text-slate-900">{{ number_format($totalDrivers) }}</h3>
+                                <p class="text-xs text-slate-400 mt-1">Verified LTO accounts</p>
+                            </div>
+                            <span class="text-xs font-semibold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">Active</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm font-medium text-slate-500">Drivers with Violations</p>
+                            <span class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-4 flex items-end justify-between">
+                            <div>
+                                <h3 class="text-3xl font-bold text-amber-600">{{ number_format($driversWithViolations) }}</h3>
+                                <p class="text-xs text-slate-400 mt-1">Flagged in telemetry</p>
+                            </div>
+                            <span class="text-xs font-semibold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full">Monitored</span>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
+                        <div class="flex items-center justify-between">
+                            <p class="text-sm font-medium text-slate-500">Total Telemetry Violations</p>
+                            <span class="w-9 h-9 rounded-lg bg-red-50 text-red-600 flex items-center justify-center">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                                </svg>
+                            </span>
+                        </div>
+                        <div class="mt-4 flex items-end justify-between">
+                            <div>
+                                <h3 class="text-3xl font-bold text-red-600">{{ number_format($totalViolations) }}</h3>
+                                <p class="text-xs text-slate-400 mt-1">All-time synced logs</p>
+                            </div>
+                            <span class="text-xs font-semibold text-red-600 bg-red-50 px-2 py-0.5 rounded-full">Logged</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Drivers Table Card -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Driver Directory</h2>
+                            <p class="text-xs text-slate-500">Manage LTO license credentials, assigned vehicles, and mobile app passwords</p>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <form method="GET" action="{{ route('drivers.index') }}" class="flex items-center gap-2">
+                                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search name, license, plate..."
+                                    class="px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                <button type="submit" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition">
+                                    Search
+                                </button>
+                            </form>
+                            @if(!empty($search))
+                                <a href="{{ route('drivers.index') }}" class="text-xs font-medium text-[#465FFF] hover:underline px-2">Clear</a>
+                            @endif
+                        </div>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-100">
+                            <thead class="bg-[#F9FAFB]">
+                                <tr>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Full Name</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">License Number</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Vehicle / Plate</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Contact</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Violations</th>
+                                    <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                @forelse($drivers as $driver)
+                                    <tr class="hover:bg-slate-50/70 transition">
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="flex items-center gap-3">
+                                                <div class="w-8 h-8 rounded-full bg-[#ECF3FF] text-[#465FFF] flex items-center justify-center text-xs font-bold uppercase">
+                                                    {{ substr($driver->name, 0, 2) }}
+                                                </div>
+                                                <span class="text-sm font-semibold text-slate-900">{{ $driver->name }}</span>
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <span class="px-2.5 py-1 rounded-lg bg-[#ECF3FF] text-[#465FFF] font-mono text-xs font-semibold">
+                                                {{ $driver->license_number }}
+                                            </span>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            <div class="text-sm font-semibold text-slate-800">{{ $driver->plate_number ?? 'Unassigned' }}</div>
+                                            <div class="text-xs text-slate-400">{{ $driver->vehicle_type ?? 'PUV' }}</div>
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-600">
+                                            {{ $driver->contact_number ?? 'N/A' }}
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap">
+                                            @if($driver->violation_logs_count > 0)
+                                                <span class="px-2.5 py-1 rounded-full bg-red-50 text-red-600 text-xs font-semibold">
+                                                    {{ $driver->violation_logs_count }} logged
+                                                </span>
+                                            @else
+                                                <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-600 text-xs font-semibold">
+                                                    Clean Record
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-3">
+                                            <button onclick="openEditModal({{ $driver->id }}, '{{ addslashes($driver->name) }}', '{{ $driver->license_number }}', '{{ $driver->plate_number }}', '{{ $driver->vehicle_type }}', '{{ $driver->contact_number }}')"
+                                                class="text-[#465FFF] hover:text-blue-800 font-medium">Edit</button>
+                                            <form action="{{ route('drivers.destroy', $driver->id) }}" method="POST" class="inline" onsubmit="return confirm('Remove this driver account?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-red-600 hover:text-red-800 font-medium">Delete</button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">
+                                            No drivers found.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <!-- Add Driver Modal -->
+    <div id="addModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+            <h2 class="text-lg font-bold text-slate-900 mb-1">Register New Driver</h2>
+            <p class="text-xs text-slate-500 mb-5">Create an authorized LTO account for the DriveGuard app.</p>
+            <form action="{{ route('drivers.store') }}" method="POST" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
+                    <input type="text" name="name" required placeholder="e.g., Juan Dela Cruz"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">LTO License Number</label>
+                    <input type="text" name="license_number" required placeholder="e.g., LTO-2026-001"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Plate Number</label>
+                        <input type="text" name="plate_number" placeholder="e.g., ABC 1234"
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Vehicle Type</label>
+                        <select name="vehicle_type" required
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                            <option value="UV Express / PUV Van">UV Express / PUV Van</option>
+                            <option value="Public Utility Bus (PUB)">Public Utility Bus (PUB)</option>
+                            <option value="Public Utility Jeepney (PUJ)">Public Utility Jeepney (PUJ)</option>
+                            <option value="Multicab / Filcab">Multicab / Filcab</option>
+                            <option value="Taxi / 4-Wheel Sedan">Taxi / 4-Wheel Sedan</option>
+                            <option value="Cargo / Delivery Truck">Cargo / Delivery Truck</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number</label>
+                    <input type="text" name="contact_number" placeholder="e.g., 09123456789"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">App Login Password</label>
+                    <input type="text" name="password" required minlength="6" placeholder="Min. 6 characters"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeModals()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm bg-[#465FFF] hover:bg-blue-700 text-white rounded-xl font-medium transition">Create Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Driver Modal -->
+    <div id="editModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+            <h2 class="text-lg font-bold text-slate-900 mb-1">Edit Driver / Reset Password</h2>
+            <p class="text-xs text-slate-500 mb-5">Update driver profile, assigned vehicle, or mobile login password.</p>
+            <form id="editForm" method="POST" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
+                    <input type="text" id="edit_name" name="name" required
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">LTO License Number</label>
+                    <input type="text" id="edit_license" name="license_number" required
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Plate Number</label>
+                        <input type="text" id="edit_plate" name="plate_number" placeholder="e.g., ABC 1234"
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Vehicle Type</label>
+                        <select id="edit_vehicle" name="vehicle_type" required
+                            class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                            <option value="UV Express / PUV Van">UV Express / PUV Van</option>
+                            <option value="Public Utility Bus (PUB)">Public Utility Bus (PUB)</option>
+                            <option value="Public Utility Jeepney (PUJ)">Public Utility Jeepney (PUJ)</option>
+                            <option value="Multicab / Filcab">Multicab / Filcab</option>
+                            <option value="Taxi / 4-Wheel Sedan">Taxi / 4-Wheel Sedan</option>
+                            <option value="Cargo / Delivery Truck">Cargo / Delivery Truck</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number</label>
+                    <input type="text" id="edit_contact" name="contact_number"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">New Password (optional)</label>
+                    <input type="text" name="password" minlength="6" placeholder="Leave blank to keep current password"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                </div>
+                <div class="flex justify-end gap-2 pt-3">
+                    <button type="button" onclick="closeModals()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">Cancel</button>
+                    <button type="submit" class="px-4 py-2 text-sm bg-[#465FFF] hover:bg-blue-700 text-white rounded-xl font-medium transition">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openAddModal() {
+            document.getElementById('addModal').classList.remove('hidden');
+        }
+        function openEditModal(id, name, license, plate, vehicle, contact) {
+            document.getElementById('editForm').action = '/drivers/' + id;
+            document.getElementById('edit_name').value = name;
+            document.getElementById('edit_license').value = license;
+            document.getElementById('edit_plate').value = plate || '';
+            document.getElementById('edit_vehicle').value = vehicle || 'UV Express / PUV Van';
+            document.getElementById('edit_contact').value = contact || '';
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+        function closeModals() {
+            document.getElementById('addModal').classList.add('hidden');
+            document.getElementById('editModal').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

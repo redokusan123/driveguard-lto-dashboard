@@ -1,0 +1,38 @@
+### 1. GET THE TOKEN
+POST http://127.0.0.1:8000/api/sanctum/token
+Content-Type: application/json
+Accept: application/json
+
+{
+    "email": "admin@lto.gov.ph",
+    "password": "password",
+    "device_name": "test_android_device"
+}
+
+### 2. SEND THE BULK TELEMETRY DATA
+# IMPORTANT: Replace "YOUR_TOKEN_HERE" with the actual token you get from the first request!
+POST http://127.0.0.1:8000/api/sync-violations
+Authorization: Bearer 2|PQJXVk5dxdpk8aOiY6K7WlSvAzs1z4r4jfQGXRvPde85bc44
+Content-Type: application/json
+Accept: application/json
+
+{
+    "data": [
+        {
+            "driver_id": 1,
+            "violation_type": "Microsleep",
+            "gps_latitude": 6.9407,
+            "gps_longitude": 126.0625,
+            "speed": 65.5,
+            "recorded_at": "2026-08-01 23:15:00"
+        },
+        {
+            "driver_id": 1,
+            "violation_type": "Yawning",
+            "gps_latitude": 6.9410,
+            "gps_longitude": 126.0630,
+            "speed": 68.2,
+            "recorded_at": "2026-08-01 23:18:30"
+        }
+    ]
+}
