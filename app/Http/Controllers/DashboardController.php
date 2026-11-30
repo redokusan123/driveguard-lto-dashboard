@@ -6,8 +6,11 @@ use App\Models\Driver;
 use App\Models\LoginActivity;
 use App\Models\ViolationLog;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class DashboardController extends Controller
 {
@@ -55,6 +58,28 @@ class DashboardController extends Controller
         $recentLoginActivities = LoginActivity::latest()->take(10)->get();
         $failedLoginCount = LoginActivity::where('status', 'failed')->count();
 
+        // 6. Active Sessions / Logged-In Devices (Step 3)
+        $currentSessionId = $request->session()->getId();
+        $activeSessions = collect();
+
+        if (config('session.driver') === 'database') {
+            $activeSessions = DB::table('sessions')
+                ->where('user_id', Auth::id())
+                ->orderByDesc('last_activity')
+                ->get()
+                ->map(function ($session) use ($currentSessionId) {
+                    $ua = (string) ($session->user_agent ?? '');
+                    return (object) [
+                        'id'            => $session->id,
+                        'ip_address'    => $session->ip_address ?? 'Unknown',
+                        'user_agent'    => $ua,
+                        'device_label'  => $this->parseDeviceLabel($ua),
+                        'last_activity' => Carbon::createFromTimestamp($session->last_activity),
+                        'is_current'    => $session->id === $currentSessionId,
+                    ];
+                });
+        }
+
         return view('dashboard', compact(
             'logs',
             'heatmapData',
@@ -65,8 +90,67 @@ class DashboardController extends Controller
             'violationBreakdown',
             'search',
             'recentLoginActivities',
-            'failedLoginCount'
+            'failedLoginCount',
+            'activeSessions'
         ));
+    }
+
+    public function destroySession(Request $request, string $sessionId)
+    {
+        if ($sessionId === $request->session()->getId()) {
+            return back()->with('error', 'Use the Logout button to end your current session.');
+        }
+
+        DB::table('sessions')
+            ->where('id', $sessionId)
+            ->where('user_id', Auth::id())
+            ->delete();
+
+        return back()->with('success', 'Selected device session terminated successfully.');
+    }
+
+    public function logoutOtherDevices(Request $request)
+    {
+        $request->validate([
+            'password' => ['required', 'string'],
+        ]);
+
+        if (! Hash::check($request->password, Auth::user()->password)) {
+            return back()->withErrors(['password' => 'Incorrect admin password. Could not log out other devices.']);
+        }
+
+        Auth::logoutOtherDevices($request->password);
+
+        if (config('session.driver') === 'database') {
+            DB::table('sessions')
+                ->where('user_id', Auth::id())
+                ->where('id', '!=', $request->session()->getId())
+                ->delete();
+        }
+
+        return back()->with('success', 'All other active device sessions have been logged out.');
+    }
+
+    private function parseDeviceLabel(string $ua): string
+    {
+        $browser = match (true) {
+            str_contains($ua, 'Edg/') => 'Microsoft Edge',
+            str_contains($ua, 'Chrome/') => 'Google Chrome',
+            str_contains($ua, 'Firefox/') => 'Mozilla Firefox',
+            str_contains($ua, 'Safari/') && !str_contains($ua, 'Chrome/') => 'Apple Safari',
+            default => 'Browser',
+        };
+
+        $os = match (true) {
+            str_contains($ua, 'Windows') => 'Windows PC',
+            str_contains($ua, 'Android') => 'Android Phone',
+            str_contains($ua, 'iPhone'), str_contains($ua, 'iPad') => 'iOS / iPadOS',
+            str_contains($ua, 'Mac OS') => 'macOS',
+            str_contains($ua, 'Linux') => 'Linux',
+            default => 'Unknown Device',
+        };
+
+        return "{$os} • {$browser}";
     }
 
     public function exportPdf(Request $request)

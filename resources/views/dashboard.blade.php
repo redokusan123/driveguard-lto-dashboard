@@ -380,6 +380,7 @@
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Admin Login Security Audit</h2>
                             <p class="text-xs text-slate-500">Recent sign-in attempts, IP addresses, and brute-force lockout monitoring (max 5 failed attempts)</p>
+                      
                         </div>
                         <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg {{ ($failedLoginCount ?? 0) > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
                             {{ $failedLoginCount ?? 0 }} Failed Attempts Logged
@@ -435,7 +436,91 @@
                         </table>
                     </div>
                 </div>
+                <!-- Active Sessions & Device Management (Step 3) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Active Sessions & Logged-In Devices</h2>
+                            <p class="text-xs text-slate-500">Monitor active admin sessions and remotely terminate unfamiliar devices.</p>
+                        </div>
 
+                        <!-- Logout All Other Devices Form -->
+                        <form method="POST" action="{{ route('sessions.logout-others') }}" class="flex flex-wrap items-center gap-2">
+                            @csrf
+                            <input type="password" name="password" required placeholder="Confirm admin password"
+                                class="px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                            <button type="submit"
+                                class="px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition">
+                                Log Out Other Devices
+                            </button>
+                        </form>
+                    </div>
+
+                    @if($errors->has('password'))
+                        <div class="px-6 py-3 bg-red-50 border-b border-red-100 text-xs font-medium text-red-700">
+                            {{ $errors->first('password') }}
+                        </div>
+                    @endif
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-100">
+                            <thead class="bg-[#F9FAFB]">
+                                <tr>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Device & Browser</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">IP Address</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Last Active</th>
+                                    <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Session Control</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                @forelse(($activeSessions ?? []) as $session)
+                                    <tr class="hover:bg-slate-50/70 transition">
+                                        <td class="px-6 py-3.5 whitespace-nowrap">
+                                            <div class="flex items-center gap-2.5">
+                                                <span class="text-sm font-semibold text-slate-800">{{ $session->device_label }}</span>
+                                                @if($session->is_current)
+                                                    <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700">
+                                                        This Device
+                                                    </span>
+                                                @endif
+                                            </div>
+                                            <div class="text-[11px] text-slate-400 max-w-md truncate" title="{{ $session->user_agent }}">
+                                                {{ $session->user_agent }}
+                                            </div>
+                                        </td>
+                                        <td class="px-6 py-3.5 whitespace-nowrap text-sm font-mono text-slate-600">
+                                            {{ $session->ip_address }}
+                                        </td>
+                                        <td class="px-6 py-3.5 whitespace-nowrap text-sm text-slate-500">
+                                            {{ $session->last_activity->diffForHumans() }} ({{ $session->last_activity->format('M d, h:i A') }})
+                                        </td>
+                                        <td class="px-6 py-3.5 whitespace-nowrap text-right">
+                                            @if($session->is_current)
+                                                <span class="text-xs text-slate-400 font-medium">Current Session</span>
+                                            @else
+                                                <form method="POST" action="{{ route('sessions.destroy', $session->id) }}" class="inline"
+                                                    onsubmit="return confirm('Terminate this device session?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit"
+                                                        class="px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
+                                                        Terminate
+                                                    </button>
+                                                </form>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="4" class="px-6 py-8 text-center text-sm text-slate-400">
+                                            No active database sessions found.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
             </main>
         </div>
     </div>

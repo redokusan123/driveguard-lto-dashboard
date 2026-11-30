@@ -18,7 +18,9 @@ Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/export-pdf', [DashboardController::class, 'exportPdf'])->name('dashboard.export-pdf');
     Route::delete('/violations/{violation}', [DashboardController::class, 'destroyViolation'])->name('violations.destroy');
-
+// Active Session & Device Management 
+    Route::delete('/sessions/{sessionId}', [DashboardController::class, 'destroySession'])->name('sessions.destroy');
+    Route::post('/sessions/logout-others', [DashboardController::class, 'logoutOtherDevices'])->name('sessions.logout-others');
     // Driver Management
     Route::get('/drivers', [DriverController::class, 'index'])->name('drivers.index');
     Route::post('/drivers', [DriverController::class, 'store'])->name('drivers.store');
