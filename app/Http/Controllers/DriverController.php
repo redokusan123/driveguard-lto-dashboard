@@ -44,7 +44,7 @@ class DriverController extends Controller
             'license_number' => ['required', 'string', 'unique:drivers,license_number', 'regex:/^[A-Z]\d{2}-\d{2}-\d{6}$/'],
             'plate_number'   => ['required', 'string', 'regex:/^[U-Z][A-Z]{2}\d{4}$/'],
             'vehicle_type'   => ['required', 'string', 'max:50'],
-            'contact_number' => ['required', 'string', 'regex:/^\d{4}-\d{3}-\d{4}$/'],
+            'contact_number' => ['required', 'string', 'regex:/^09\d{2}-\d{3}-\d{4}$/'],
             'password'       => ['required', 'string', 'min:8', 'max:16'],
         ], [
             'name.required'           => 'The driver full name is required.',
@@ -55,7 +55,7 @@ class DriverController extends Controller
             'plate_number.required'   => 'Plate number is required and cannot be blank.',
             'plate_number.regex'      => 'Plate number must have 3 letters (starting with U to Z) and 4 digits (e.g., UAA1234).',
             'contact_number.required' => 'Contact number is required and cannot be blank.',
-            'contact_number.regex'    => 'Contact number must have 11 digits with dashes (e.g., 0912-345-6789).',
+            'contact_number.regex'    => 'Contact number must start with 09 and have 11 digits with dashes (e.g., 0912-345-6789).',
             'password.required'       => 'App login password is required.',
             'password.min'            => 'Password must be at least 8 characters.',
             'password.max'            => 'Password must not exceed 16 characters.',
@@ -83,7 +83,7 @@ class DriverController extends Controller
             'license_number' => ['required', 'string', 'unique:drivers,license_number,' . $driver->id, 'regex:/^[A-Z]\d{2}-\d{2}-\d{6}$/'],
             'plate_number'   => ['required', 'string', 'regex:/^[U-Z][A-Z]{2}\d{4}$/'],
             'vehicle_type'   => ['required', 'string', 'max:50'],
-            'contact_number' => ['required', 'string', 'regex:/^\d{4}-\d{3}-\d{4}$/'],
+            'contact_number' => ['required', 'string', 'regex:/^09\d{2}-\d{3}-\d{4}$/'],
             'password'       => ['nullable', 'string', 'min:8', 'max:16'],
         ], [
             'name.required'           => 'The driver full name is required.',
@@ -94,7 +94,7 @@ class DriverController extends Controller
             'plate_number.required'   => 'Plate number is required and cannot be blank.',
             'plate_number.regex'      => 'Plate number must have 3 letters (starting with U to Z) and 4 digits (e.g., UAA1234).',
             'contact_number.required' => 'Contact number is required and cannot be blank.',
-            'contact_number.regex'    => 'Contact number must have 11 digits with dashes (e.g., 0912-345-6789).',
+            'contact_number.regex'    => 'Contact number must start with 09 and have 11 digits with dashes (e.g., 0912-345-6789).',
             'password.min'            => 'Password must be at least 8 characters.',
             'password.max'            => 'Password must not exceed 16 characters.',
         ]);
@@ -136,7 +136,12 @@ class DriverController extends Controller
 
         $plate = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $request->input('plate_number', '')));
 
-        $contactDigits = substr(preg_replace('/\D/', '', (string) $request->input('contact_number', '')), 0, 11);
+        $rawContactDigits = preg_replace('/\D/', '', (string) $request->input('contact_number', ''));
+        if ($rawContactDigits !== '' && !str_starts_with($rawContactDigits, '09')) {
+            $rawContactDigits = '09' . ltrim($rawContactDigits, '0');
+        }
+        $contactDigits = substr($rawContactDigits, 0, 11);
+
         $contactFormatted = substr($contactDigits, 0, 4);
         if (strlen($contactDigits) > 4) {
             $contactFormatted .= '-' . substr($contactDigits, 4, 3);

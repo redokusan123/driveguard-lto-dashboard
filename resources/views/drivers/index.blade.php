@@ -337,8 +337,8 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number (11 digits with dashes)</label>
-                    <input type="text" name="contact_number" maxlength="13" required placeholder="e.g., 0912-345-6789"
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number (11 digits starting with 09)</label>
+                    <input type="text" name="contact_number" maxlength="13" value="09" required placeholder="e.g., 0912-345-6789"
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div>
@@ -392,8 +392,8 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number (11 digits with dashes)</label>
-                    <input type="text" id="edit_contact" name="contact_number" maxlength="13" required
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number (11 digits starting with 09)</label>
+                    <input type="text" id="edit_contact" name="contact_number" maxlength="13" value="09" required
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div>
@@ -437,7 +437,12 @@
         }
 
         function formatContact(val) {
-            const digits = (val || '').replace(/\D/g, '').slice(0, 11);
+            let digits = (val || '').replace(/\D/g, '');
+            if (!digits.startsWith('09')) {
+                digits = '09' + digits.replace(/^0+/, '');
+            }
+            digits = digits.slice(0, 11);
+
             let out = digits.slice(0, 4);
             if (digits.length > 4) out += '-' + digits.slice(4, 7);
             if (digits.length > 7) out += '-' + digits.slice(7, 11);
@@ -445,6 +450,10 @@
         }
 
         function openAddModal() {
+            const addContact = document.querySelector('#addModal input[name="contact_number"]');
+            if (addContact && !addContact.value) {
+                addContact.value = '09';
+            }
             document.getElementById('addModal').classList.remove('hidden');
         }
 
@@ -454,7 +463,7 @@
             document.getElementById('edit_license').value = formatLicense(license);
             document.getElementById('edit_plate').value = formatPlate(plate || '');
             document.getElementById('edit_vehicle').value = vehicle || 'UV Express / PUV Van';
-            document.getElementById('edit_contact').value = formatContact(contact || '');
+            document.getElementById('edit_contact').value = contact ? formatContact(contact) : '09';
             document.getElementById('editModal').classList.remove('hidden');
         }
 
@@ -483,6 +492,11 @@
             });
 
             document.querySelectorAll('#addModal input[name="contact_number"], #editModal input[name="contact_number"]').forEach(el => {
+                el.addEventListener('focus', () => {
+                    if (!el.value || el.value.length < 2) {
+                        el.value = '09';
+                    }
+                });
                 el.addEventListener('input', () => {
                     el.value = formatContact(el.value);
                 });
