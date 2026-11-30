@@ -107,6 +107,12 @@
                     class="w-full bg-[#465FFF] hover:bg-blue-700 text-white font-semibold py-3 rounded-xl shadow-sm transition text-sm">
                     Sign In to Dashboard
                 </button>
+                <div class="mt-6 text-center text-xs text-slate-500">
+    New LTO administrator?
+    <a href="{{ route('register') }}" class="font-semibold text-[#465FFF] hover:underline">
+        Register with LTO Invite Code
+    </a>
+</div>
             </form>
         </div>
 

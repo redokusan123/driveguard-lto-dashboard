@@ -31,15 +31,25 @@ class RegisteredUserController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $request->merge([
-            'name'  => trim((string) $request->input('name', '')),
-            'email' => strtolower(trim((string) $request->input('email', ''))),
+            'name'        => trim((string) $request->input('name', '')),
+            'email'       => strtolower(trim((string) $request->input('email', ''))),
+            'invite_code' => trim((string) $request->input('invite_code', '')),
         ]);
 
         $request->validate([
-            'name'     => ['required', 'string', 'max:255'],
-            'email'    => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
-            'password' => ['required', 'confirmed', Rules\Password::defaults()],
+            'name'        => ['required', 'string', 'max:255'],
+            'email'       => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:' . User::class],
+            'invite_code' => ['required', 'string'],
+            'password'    => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
+
+        $expectedCode = (string) config('services.driveguard.admin_registration_code');
+
+        if ($expectedCode === '' || ! hash_equals($expectedCode, $request->invite_code)) {
+            throw ValidationException::withMessages([
+                'invite_code' => 'Invalid LTO Authorization Code. Contact the system administrator to request access.',
+            ]);
+        }
 
         $user = User::create([
             'name'     => $request->name,
