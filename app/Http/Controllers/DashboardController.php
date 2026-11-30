@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Driver;
+use App\Models\LoginActivity;
 use App\Models\ViolationLog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -50,6 +51,10 @@ class DashboardController extends Controller
             ->paginate(8)
             ->withQueryString();
 
+        // 5. Login Activity Audit Logs (Step 2)
+        $recentLoginActivities = LoginActivity::latest()->take(10)->get();
+        $failedLoginCount = LoginActivity::where('status', 'failed')->count();
+
         return view('dashboard', compact(
             'logs',
             'heatmapData',
@@ -58,11 +63,13 @@ class DashboardController extends Controller
             'todayViolations',
             'avgSpeed',
             'violationBreakdown',
-            'search'
+            'search',
+            'recentLoginActivities',
+            'failedLoginCount'
         ));
     }
 
-   public function exportPdf(Request $request)
+    public function exportPdf(Request $request)
     {
         $range = $request->input('range', 'all');
         $query = ViolationLog::with('driver')->orderBy('recorded_at', 'desc');

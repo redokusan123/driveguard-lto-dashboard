@@ -178,7 +178,7 @@
                             <p class="text-sm font-medium text-slate-500">Registered Drivers</p>
                             <span class="w-9 h-9 rounded-lg bg-[#ECF3FF] text-[#465FFF] flex items-center justify-center">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                                 </svg>
                             </span>
                         </div>
@@ -372,6 +372,68 @@
                             {{ $logs->links() }}
                         </div>
                     @endif
+                </div>
+
+                <!-- Security Audit Table: Recent Admin Login Activities (Step 2) -->
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-900">Admin Login Security Audit</h2>
+                            <p class="text-xs text-slate-500">Recent sign-in attempts, IP addresses, and brute-force lockout monitoring (max 5 failed attempts)</p>
+                        </div>
+                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg {{ ($failedLoginCount ?? 0) > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
+                            {{ $failedLoginCount ?? 0 }} Failed Attempts Logged
+                        </span>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-slate-100">
+                            <thead class="bg-[#F9FAFB]">
+                                <tr>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Email</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">IP Address</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Device / User Agent</th>
+                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Timestamp</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-slate-100 bg-white">
+                                @forelse(($recentLoginActivities ?? []) as $activity)
+                                    <tr class="hover:bg-slate-50/70 transition">
+                                        <td class="px-6 py-3.5 whitespace-nowrap text-sm font-medium text-slate-800">
+                                            {{ $activity->email }}
+                                        </td>
+                                        <td class="px-6 py-3.5 whitespace-nowrap">
+                                            @if($activity->status === 'success')
+                                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">
+                                                    Success
+                                                </span>
+                                            @else
+                                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-red-50 text-red-600">
+                                                    Failed
+                                                </span>
+                                            @endif
+                                        </td>
+                                        <td class="px-6 py-3.5 whitespace-nowrap text-sm font-mono text-slate-600">
+                                            {{ $activity->ip_address ?? 'N/A' }}
+                                        </td>
+                                        <td class="px-6 py-3.5 text-xs text-slate-500 max-w-xs truncate" title="{{ $activity->user_agent }}">
+                                            {{ $activity->user_agent ?? 'Unknown' }}
+                                        </td>
+                                        <td class="px-6 py-3.5 whitespace-nowrap text-sm text-slate-500">
+                                            {{ $activity->created_at ? $activity->created_at->format('M d, Y h:i:s A') : 'N/A' }}
+                                        </td>
+                                    </tr>
+                                @empty
+                                    <tr>
+                                        <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-400">
+                                            No login activity recorded yet.
+                                        </td>
+                                    </tr>
+                                @endforelse
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
 
             </main>
