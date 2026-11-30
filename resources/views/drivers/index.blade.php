@@ -157,7 +157,7 @@
                             <p class="text-sm font-medium text-slate-500">Total Provisioned Drivers</p>
                             <span class="w-9 h-9 rounded-lg bg-[#ECF3FF] text-[#465FFF] flex items-center justify-center">
                                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0z" />
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                                 </svg>
                             </span>
                         </div>
@@ -308,19 +308,19 @@
             <form action="{{ route('drivers.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
-                    <input type="text" name="name" required placeholder="e.g., Juan Dela Cruz"
-                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name (ALL CAPS, no . or ,)</label>
+                    <input type="text" name="name" required placeholder="e.g., JUAN DELA CRUZ"
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">LTO License Number</label>
-                    <input type="text" name="license_number" required placeholder="e.g., LTO-2026-001"
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">LTO License Number (A00-00-000000)</label>
+                    <input type="text" name="license_number" maxlength="13" required placeholder="e.g., K01-23-456789"
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Plate Number</label>
-                        <input type="text" name="plate_number" placeholder="e.g., ABC 1234"
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Plate Number (U-Z + 2 letters + 4 digits)</label>
+                        <input type="text" name="plate_number" maxlength="7" required placeholder="e.g., UAA1234"
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                     </div>
                     <div>
@@ -337,13 +337,13 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number</label>
-                    <input type="text" name="contact_number" placeholder="e.g., 09123456789"
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number (11 digits with dashes)</label>
+                    <input type="text" name="contact_number" maxlength="13" required placeholder="e.g., 0912-345-6789"
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">App Login Password</label>
-                    <input type="text" name="password" required minlength="6" placeholder="Min. 6 characters"
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">App Login Password (8–16 characters)</label>
+                    <input type="text" name="password" required minlength="8" maxlength="16" placeholder="8 to 16 characters"
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div class="flex justify-end gap-2 pt-3">
@@ -363,19 +363,19 @@
                 @csrf
                 @method('PUT')
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Full Name (ALL CAPS, no . or ,)</label>
                     <input type="text" id="edit_name" name="name" required
-                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                        class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">LTO License Number</label>
-                    <input type="text" id="edit_license" name="license_number" required
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">LTO License Number (A00-00-000000)</label>
+                    <input type="text" id="edit_license" name="license_number" maxlength="13" required
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Plate Number</label>
-                        <input type="text" id="edit_plate" name="plate_number" placeholder="e.g., ABC 1234"
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Plate Number (U-Z + 2 letters + 4 digits)</label>
+                        <input type="text" id="edit_plate" name="plate_number" maxlength="7" required placeholder="e.g., UAA1234"
                             class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm uppercase focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                     </div>
                     <div>
@@ -392,13 +392,13 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number</label>
-                    <input type="text" id="edit_contact" name="contact_number"
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Contact Number (11 digits with dashes)</label>
+                    <input type="text" id="edit_contact" name="contact_number" maxlength="13" required
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">New Password (optional)</label>
-                    <input type="text" name="password" minlength="6" placeholder="Leave blank to keep current password"
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">New Password (optional, 8–16 characters)</label>
+                    <input type="text" name="password" minlength="8" maxlength="16" placeholder="Leave blank to keep current password"
                         class="w-full rounded-xl border border-slate-200 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                 </div>
                 <div class="flex justify-end gap-2 pt-3">
@@ -410,22 +410,84 @@
     </div>
 
     <script>
+        function formatName(val) {
+            return (val || '').replace(/[.,]/g, '').toUpperCase();
+        }
+
+        function formatLicense(val) {
+            const clean = (val || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            const letter = clean.slice(0, 1).replace(/[^A-Z]/g, '');
+            const digits = clean.slice(letter.length).replace(/\D/g, '').slice(0, 10);
+            const combined = letter + digits;
+
+            let out = combined.slice(0, 3);
+            if (combined.length > 3) out += '-' + combined.slice(3, 5);
+            if (combined.length > 5) out += '-' + combined.slice(5, 11);
+            return out;
+        }
+
+        function formatPlate(val) {
+            const clean = (val || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+            let letters = clean.replace(/[^A-Z]/g, '').slice(0, 3);
+            if (letters.length > 0 && !/^[U-Z]$/.test(letters[0])) {
+                letters = '';
+            }
+            const digits = clean.replace(/\D/g, '').slice(0, 4);
+            return letters + digits;
+        }
+
+        function formatContact(val) {
+            const digits = (val || '').replace(/\D/g, '').slice(0, 11);
+            let out = digits.slice(0, 4);
+            if (digits.length > 4) out += '-' + digits.slice(4, 7);
+            if (digits.length > 7) out += '-' + digits.slice(7, 11);
+            return out;
+        }
+
         function openAddModal() {
             document.getElementById('addModal').classList.remove('hidden');
         }
+
         function openEditModal(id, name, license, plate, vehicle, contact) {
             document.getElementById('editForm').action = '/drivers/' + id;
-            document.getElementById('edit_name').value = name;
-            document.getElementById('edit_license').value = license;
-            document.getElementById('edit_plate').value = plate || '';
+            document.getElementById('edit_name').value = formatName(name);
+            document.getElementById('edit_license').value = formatLicense(license);
+            document.getElementById('edit_plate').value = formatPlate(plate || '');
             document.getElementById('edit_vehicle').value = vehicle || 'UV Express / PUV Van';
-            document.getElementById('edit_contact').value = contact || '';
+            document.getElementById('edit_contact').value = formatContact(contact || '');
             document.getElementById('editModal').classList.remove('hidden');
         }
+
         function closeModals() {
             document.getElementById('addModal').classList.add('hidden');
             document.getElementById('editModal').classList.add('hidden');
         }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('#addModal input[name="name"], #editModal input[name="name"]').forEach(el => {
+                el.addEventListener('input', () => {
+                    el.value = formatName(el.value);
+                });
+            });
+
+            document.querySelectorAll('#addModal input[name="license_number"], #editModal input[name="license_number"]').forEach(el => {
+                el.addEventListener('input', () => {
+                    el.value = formatLicense(el.value);
+                });
+            });
+
+            document.querySelectorAll('#addModal input[name="plate_number"], #editModal input[name="plate_number"]').forEach(el => {
+                el.addEventListener('input', () => {
+                    el.value = formatPlate(el.value);
+                });
+            });
+
+            document.querySelectorAll('#addModal input[name="contact_number"], #editModal input[name="contact_number"]').forEach(el => {
+                el.addEventListener('input', () => {
+                    el.value = formatContact(el.value);
+                });
+            });
+        });
     </script>
 </body>
 </html>

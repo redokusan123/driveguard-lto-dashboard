@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Hash;
 
 class DriverController extends Controller
 {
-   public function index(Request $request)
+    public function index(Request $request)
     {
         $search = $request->input('search');
 
@@ -37,22 +37,37 @@ class DriverController extends Controller
 
     public function store(Request $request)
     {
-        $request->validate([
-            'name'           => 'required|string|max:255',
-            'license_number' => 'required|string|max:50|unique:drivers,license_number',
-            'plate_number'   => 'nullable|string|max:20',
-            'vehicle_type'   => 'nullable|string|max:50',
-            'contact_number' => 'nullable|string|max:20',
-            'password'       => 'required|string|min:6',
+        $request->merge($this->normalizeDriverPayload($request));
+
+        $validated = $request->validate([
+            'name'           => ['required', 'string', 'max:255', 'regex:/^[A-Z0-9\s\'-]+$/'],
+            'license_number' => ['required', 'string', 'unique:drivers,license_number', 'regex:/^[A-Z]\d{2}-\d{2}-\d{6}$/'],
+            'plate_number'   => ['required', 'string', 'regex:/^[U-Z][A-Z]{2}\d{4}$/'],
+            'vehicle_type'   => ['required', 'string', 'max:50'],
+            'contact_number' => ['required', 'string', 'regex:/^\d{4}-\d{3}-\d{4}$/'],
+            'password'       => ['required', 'string', 'min:8', 'max:16'],
+        ], [
+            'name.required'           => 'The driver full name is required.',
+            'name.regex'              => 'Full name must be in ALL CAPS and must not contain periods (.) or commas (,).',
+            'license_number.required' => 'LTO license number is required.',
+            'license_number.unique'   => 'This LTO license number is already registered.',
+            'license_number.regex'    => 'License number must follow the format A00-00-000000 (1 letter and 10 digits with dashes).',
+            'plate_number.required'   => 'Plate number is required and cannot be blank.',
+            'plate_number.regex'      => 'Plate number must have 3 letters (starting with U to Z) and 4 digits (e.g., UAA1234).',
+            'contact_number.required' => 'Contact number is required and cannot be blank.',
+            'contact_number.regex'    => 'Contact number must have 11 digits with dashes (e.g., 0912-345-6789).',
+            'password.required'       => 'App login password is required.',
+            'password.min'            => 'Password must be at least 8 characters.',
+            'password.max'            => 'Password must not exceed 16 characters.',
         ]);
 
         Driver::create([
-            'name'           => $request->name,
-            'license_number' => strtoupper($request->license_number),
-            'plate_number'   => $request->plate_number ? strtoupper($request->plate_number) : null,
-            'vehicle_type'   => $request->vehicle_type,
-            'contact_number' => $request->contact_number,
-            'password'       => Hash::make($request->password),
+            'name'           => $validated['name'],
+            'license_number' => $validated['license_number'],
+            'plate_number'   => $validated['plate_number'],
+            'vehicle_type'   => $validated['vehicle_type'],
+            'contact_number' => $validated['contact_number'],
+            'password'       => Hash::make($validated['password']),
         ]);
 
         return redirect()->route('drivers.index')
@@ -61,30 +76,80 @@ class DriverController extends Controller
 
     public function update(Request $request, Driver $driver)
     {
-        $request->validate([
-            'name'           => 'required|string|max:255',
-            'license_number' => 'required|string|max:50|unique:drivers,license_number,' . $driver->id,
-            'plate_number'   => 'nullable|string|max:20',
-            'vehicle_type'   => 'nullable|string|max:50',
-            'contact_number' => 'nullable|string|max:20',
-            'password'       => 'nullable|string|min:6',
+        $request->merge($this->normalizeDriverPayload($request));
+
+        $validated = $request->validate([
+            'name'           => ['required', 'string', 'max:255', 'regex:/^[A-Z0-9\s\'-]+$/'],
+            'license_number' => ['required', 'string', 'unique:drivers,license_number,' . $driver->id, 'regex:/^[A-Z]\d{2}-\d{2}-\d{6}$/'],
+            'plate_number'   => ['required', 'string', 'regex:/^[U-Z][A-Z]{2}\d{4}$/'],
+            'vehicle_type'   => ['required', 'string', 'max:50'],
+            'contact_number' => ['required', 'string', 'regex:/^\d{4}-\d{3}-\d{4}$/'],
+            'password'       => ['nullable', 'string', 'min:8', 'max:16'],
+        ], [
+            'name.required'           => 'The driver full name is required.',
+            'name.regex'              => 'Full name must be in ALL CAPS and must not contain periods (.) or commas (,).',
+            'license_number.required' => 'LTO license number is required.',
+            'license_number.unique'   => 'This LTO license number is already registered.',
+            'license_number.regex'    => 'License number must follow the format A00-00-000000 (1 letter and 10 digits with dashes).',
+            'plate_number.required'   => 'Plate number is required and cannot be blank.',
+            'plate_number.regex'      => 'Plate number must have 3 letters (starting with U to Z) and 4 digits (e.g., UAA1234).',
+            'contact_number.required' => 'Contact number is required and cannot be blank.',
+            'contact_number.regex'    => 'Contact number must have 11 digits with dashes (e.g., 0912-345-6789).',
+            'password.min'            => 'Password must be at least 8 characters.',
+            'password.max'            => 'Password must not exceed 16 characters.',
         ]);
 
         $data = [
-            'name'           => $request->name,
-            'license_number' => strtoupper($request->license_number),
-            'plate_number'   => $request->plate_number ? strtoupper($request->plate_number) : null,
-            'vehicle_type'   => $request->vehicle_type,
-            'contact_number' => $request->contact_number,
+            'name'           => $validated['name'],
+            'license_number' => $validated['license_number'],
+            'plate_number'   => $validated['plate_number'],
+            'vehicle_type'   => $validated['vehicle_type'],
+            'contact_number' => $validated['contact_number'],
         ];
 
         if ($request->filled('password')) {
-            $data['password'] = Hash::make($request->password);
+            $data['password'] = Hash::make($validated['password']);
         }
 
         $driver->update($data);
 
         return redirect()->route('drivers.index')
             ->with('success', 'Driver details updated successfully.');
+    }
+
+    private function normalizeDriverPayload(Request $request): array
+    {
+        $name = strtoupper(str_replace(['.', ','], '', trim((string) $request->input('name', ''))));
+
+        $rawLicense = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $request->input('license_number', '')));
+        $letter = preg_replace('/[^A-Z]/', '', substr($rawLicense, 0, 1));
+        $digits = substr(preg_replace('/\D/', '', substr($rawLicense, strlen($letter))), 0, 10);
+        $combinedLicense = $letter . $digits;
+
+        $licenseFormatted = substr($combinedLicense, 0, 3);
+        if (strlen($combinedLicense) > 3) {
+            $licenseFormatted .= '-' . substr($combinedLicense, 3, 2);
+        }
+        if (strlen($combinedLicense) > 5) {
+            $licenseFormatted .= '-' . substr($combinedLicense, 5, 6);
+        }
+
+        $plate = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $request->input('plate_number', '')));
+
+        $contactDigits = substr(preg_replace('/\D/', '', (string) $request->input('contact_number', '')), 0, 11);
+        $contactFormatted = substr($contactDigits, 0, 4);
+        if (strlen($contactDigits) > 4) {
+            $contactFormatted .= '-' . substr($contactDigits, 4, 3);
+        }
+        if (strlen($contactDigits) > 7) {
+            $contactFormatted .= '-' . substr($contactDigits, 7, 4);
+        }
+
+        return [
+            'name'           => $name,
+            'license_number' => $licenseFormatted,
+            'plate_number'   => $plate,
+            'contact_number' => $contactFormatted,
+        ];
     }
 }
