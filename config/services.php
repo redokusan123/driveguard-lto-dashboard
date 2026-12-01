@@ -13,10 +13,13 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+    'brevo' => [
+     'key' => env('BREVO_API_KEY'),
+ ],
     'driveguard' => [
         'admin_registration_code' => env('ADMIN_REGISTRATION_CODE', 'DRIVEGUARD-LTO-2026'),
     ],
-    
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],
