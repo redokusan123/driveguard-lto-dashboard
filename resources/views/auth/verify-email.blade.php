@@ -33,8 +33,8 @@
 
             <div class="relative z-10 pt-8 border-t border-white/10 flex items-center justify-between text-xs text-slate-400">
                 <span>Region XI Enforcement</span>
-                <span class="inline-flex items-center gap-1.5 text-amber-400 font-medium">
-                    <span class="w-2 h-2 rounded-full bg-amber-400"></span> Verification Required
+                <span id="statusBadge" class="inline-flex items-center gap-1.5 text-amber-400 font-medium">
+                    <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span> Verification Required
                 </span>
             </div>
         </div>
@@ -65,6 +65,14 @@
                     <span>{{ Auth::user()->email }}</span>
                 </div>
             @endif
+
+            <!-- Live Verified Banner (Hidden until verified) -->
+            <div id="verifiedSuccessBanner" class="hidden mt-4 bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-xs font-semibold flex items-center gap-2.5">
+                <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                <span>Email verified! Redirecting to DriveGuard Dashboard...</span>
+            </div>
 
             @if (session('status') == 'verification-link-sent')
                 <div class="mt-4 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-3 rounded-xl text-xs font-medium flex items-start gap-2.5">
@@ -116,6 +124,56 @@
         </div>
 
     </div>
+
+    @if (Route::has('verification.status'))
+    <script>
+        (function () {
+            const statusUrl = "{{ route('verification.status') }}";
+            const dashboardUrl = "{{ route('dashboard') }}";
+            let isRedirecting = false;
+
+            async function checkVerificationStatus() {
+                if (isRedirecting) return;
+
+                try {
+                    const response = await fetch(statusUrl, {
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        credentials: 'same-origin',
+                        cache: 'no-store'
+                    });
+
+                    if (!response.ok) return;
+
+                    const data = await response.json();
+                    if (data && data.verified === true) {
+                        isRedirecting = true;
+
+                        const banner = document.getElementById('verifiedSuccessBanner');
+                        if (banner) banner.classList.remove('hidden');
+
+                        const badge = document.getElementById('statusBadge');
+                        if (badge) {
+                            badge.className = 'inline-flex items-center gap-1.5 text-emerald-400 font-medium';
+                            badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-emerald-400"></span> Verified';
+                        }
+
+                        setTimeout(() => {
+                            window.location.href = dashboardUrl;
+                        }, 800);
+                    }
+                } catch (e) {
+                    // Ignore transient network errors and retry on next interval
+                }
+            }
+
+            window.addEventListener('focus', checkVerificationStatus);
+            setInterval(checkVerificationStatus, 3000);
+        })();
+    </script>
+    @endif
 
 </body>
 </html>

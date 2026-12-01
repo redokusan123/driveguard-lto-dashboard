@@ -36,6 +36,12 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('verify-email/status', function (\Illuminate\Http\Request $request) {
+        return response()->json([
+            'verified' => $request->user()?->hasVerifiedEmail() ?? false,
+        ]);
+    })->name('verification.status');
+    
     Route::get('verify-email', EmailVerificationPromptController::class)
         ->name('verification.notice');
 
