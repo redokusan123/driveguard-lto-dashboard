@@ -81,7 +81,7 @@
                 </h1>
 
                 <p class="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl">
-                    DriveGuard combines holistic facial landmark tracking, instant in-cabin hardware alerts, and automated GPS enforcement telemetry to protect Public Utility Vehicle (PUV) drivers and commuters across Mati City and Davao Oriental.
+                    DriveGuard combines holistic facial landmark tracking, instant in-cabin hardware alerts, and automated GPS enforcement telemetry to protect Public Utility Vehicle (PUV) drivers and commuters across Lupon and Davao Oriental.
                 </p>
 
                 <div class="flex flex-wrap items-center gap-3.5 pt-2">
@@ -166,7 +166,7 @@
                             <span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-semibold">Microsleep Alert</span>
                         </div>
                         <div class="text-xs text-slate-400 space-y-1">
-                            <p><strong class="text-slate-200">Corridor:</strong> Mati City – Davao Oriental Highway</p>
+                            <p><strong class="text-slate-200">Corridor:</strong> Lupon – Davao Oriental Highway</p>
                             <p><strong class="text-slate-200">Telemetry Payload:</strong> Driver License, Plate, Speed (km/h), GPS Lock</p>
                         </div>
                     </div>
@@ -298,7 +298,7 @@
                     </div>
                     <h3 class="text-base font-bold text-slate-900">High-Risk Route Spatial Heatmap</h3>
                     <p class="text-xs sm:text-sm text-slate-500 mt-2 leading-relaxed">
-                        Interactive Leaflet.js GIS heatmap visualizes high-incident corridors across Mati City and Davao Oriental for targeted LTO deployment.
+                        Interactive Leaflet.js GIS heatmap visualizes high-incident corridors across Lupon and Davao Oriental for targeted LTO deployment.
                     </p>
                 </div>
 
@@ -414,7 +414,7 @@
                             Transport Sector Cooperatives
                         </span>
                         <h3 class="text-lg font-bold text-slate-900 mt-3">PUV Operators & Drivers</h3>
-                        <p class="text-xs font-semibold text-slate-500 mt-0.5">Mati City & Davao Oriental Corridors</p>
+                        <p class="text-xs font-semibold text-slate-500 mt-0.5">Lupon & Davao Oriental Corridors</p>
                         <p class="text-sm text-slate-600 mt-3 leading-relaxed">
                             Participating UV Express, PUB, PUJ, and cargo transport operators supporting real-world cabin testing and driver fatigue awareness.
                         </p>
@@ -484,7 +484,7 @@
                 <span class="font-semibold text-slate-200">DriveGuard</span>
                 <span>— Real-Time Fatigue Analytics with Automated LTO Enforcement Telemetry</span>
             </div>
-            <p>&copy; {{ date('Y') }} DriveGuard Research Team • Mati City, Davao Oriental (Region XI)</p>
+            <p>&copy; {{ date('Y') }} DriveGuard Research Team • Lupon, Davao Oriental (Region XI)</p>
         </div>
     </footer>
 

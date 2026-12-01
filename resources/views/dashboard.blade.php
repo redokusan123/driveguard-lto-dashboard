@@ -243,7 +243,7 @@
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
                             <div>
                                 <h2 class="text-lg font-bold text-slate-900">High-Risk Route Spatial Heatmap</h2>
-                                <p class="text-xs text-slate-500">Real-time drowsiness hotspots across Mati City & Davao Oriental routes.</p>
+                                <p class="text-xs text-slate-500">Real-time drowsiness hotspots across Lupon & Davao Oriental routes.</p>
                             </div>
                             <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
                                 <span class="w-2 h-2 rounded-full bg-red-500"></span>
