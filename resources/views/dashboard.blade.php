@@ -436,25 +436,31 @@
                         </table>
                     </div>
                 </div>
-                <!-- Active Sessions & Device Management (Step 3) -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-900">Active Sessions & Logged-In Devices</h2>
-                            <p class="text-xs text-slate-500">Monitor active admin sessions and remotely terminate unfamiliar devices.</p>
-                        </div>
+                @if($canManageSessions ?? false)
+    <!-- Active Sessions & Device Management (Step 3) -->
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div class="p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">Active Sessions & Logged-In Devices</h2>
+                <p class="text-xs text-slate-500">Monitor active admin sessions and remotely terminate unfamiliar devices.</p>
+            </div>
 
-                        <!-- Logout All Other Devices Form -->
-                        <form method="POST" action="{{ route('sessions.logout-others') }}" class="flex flex-wrap items-center gap-2">
-                            @csrf
-                            <input type="password" name="password" required placeholder="Confirm admin password"
-                                class="px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
-                            <button type="submit"
-                                class="px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition">
-                                Log Out Other Devices
-                            </button>
-                        </form>
-                    </div>
+            <!-- Logout All Other Devices Form -->
+            <form method="POST" action="{{ route('sessions.logout-others') }}" class="flex flex-wrap items-center gap-2">
+                @csrf
+                <input type="password" name="password" required placeholder="Confirm admin password"
+                    class="px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                <button type="submit"
+                    class="px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition">
+                    Log Out Other Devices
+                </button>
+            </form>
+        </div>
+
+        {{-- ... ang nahibilin nga table/list sa imong Active Sessions card ... --}}
+
+    </div>
+@endif
 
                     @if($errors->has('password'))
                         <div class="px-6 py-3 bg-red-50 border-b border-red-100 text-xs font-medium text-red-700">

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Driver;
 use App\Models\LoginActivity;
+use App\Models\User;
 use App\Models\ViolationLog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\Carbon;
@@ -58,11 +59,12 @@ class DashboardController extends Controller
         $recentLoginActivities = LoginActivity::latest()->take(10)->get();
         $failedLoginCount = LoginActivity::where('status', 'failed')->count();
 
-        // 6. Active Sessions / Logged-In Devices (Step 3)
+        // 6. Active Sessions / Logged-In Devices (Primary Admin Only)
+        $canManageSessions = $this->isPrimaryAdmin($request->user());
         $currentSessionId = $request->session()->getId();
         $activeSessions = collect();
 
-        if (config('session.driver') === 'database') {
+        if ($canManageSessions && config('session.driver') === 'database') {
             $activeSessions = DB::table('sessions')
                 ->where('user_id', Auth::id())
                 ->orderByDesc('last_activity')
@@ -91,12 +93,17 @@ class DashboardController extends Controller
             'search',
             'recentLoginActivities',
             'failedLoginCount',
-            'activeSessions'
+            'activeSessions',
+            'canManageSessions'
         ));
     }
 
     public function destroySession(Request $request, string $sessionId)
     {
+        if (! $this->isPrimaryAdmin($request->user())) {
+            abort(403, 'Only the primary LTO administrator can manage active sessions.');
+        }
+
         if ($sessionId === $request->session()->getId()) {
             return back()->with('error', 'Use the Logout button to end your current session.');
         }
@@ -111,6 +118,10 @@ class DashboardController extends Controller
 
     public function logoutOtherDevices(Request $request)
     {
+        if (! $this->isPrimaryAdmin($request->user())) {
+            abort(403, 'Only the primary LTO administrator can log out other devices.');
+        }
+
         $request->validate([
             'password' => ['required', 'string'],
         ]);
@@ -129,6 +140,17 @@ class DashboardController extends Controller
         }
 
         return back()->with('success', 'All other active device sessions have been logged out.');
+    }
+
+    private function isPrimaryAdmin($user): bool
+    {
+        if (! $user) {
+            return false;
+        }
+
+        $primaryAdminId = User::orderBy('id', 'asc')->value('id');
+
+        return (int) $user->id === (int) $primaryAdminId;
     }
 
     private function parseDeviceLabel(string $ua): string
