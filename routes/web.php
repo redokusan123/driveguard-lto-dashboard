@@ -6,15 +6,10 @@ use App\Http\Controllers\DriverController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 
+// 1. Root Route: DriveGuard Landing Page
 Route::get('/', function () {
     return view('welcome');
 })->name('home');
-// 1. Root Route: Redirect directly to Dashboard if logged in, otherwise Login
-Route::get('/', function () {
-    return auth()->check()
-        ? redirect()->route('dashboard')
-        : redirect()->route('login');
-});
 
 // 2. Forgot Password via 6-Digit Email OTP (Accessible while logged out)
 Route::get('forgot-password-otp', [PasswordOtpController::class, 'create'])
