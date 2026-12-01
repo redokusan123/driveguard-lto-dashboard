@@ -18,10 +18,10 @@
         <!-- Left Branding Panel -->
         <div class="bg-[#1C2434] text-white p-10 hidden md:flex flex-col justify-between relative overflow-hidden">
             <div class="relative z-10">
-                <div class="flex items-center gap-3">
+                <a href="{{ route('home') }}" class="flex items-center gap-3 w-fit group">
                     <img src="{{ asset('images/logo.jpg') }}" alt="DriveGuard Logo" class="w-11 h-11 rounded-xl object-cover border border-white/20 shadow-md">
-                    <span class="text-2xl font-bold tracking-tight">DriveGuard</span>
-                </div>
+                    <span class="text-2xl font-bold tracking-tight group-hover:text-[#8099EC] transition">DriveGuard</span>
+                </a>
                 <div class="mt-12">
                     <span class="text-xs font-semibold uppercase tracking-widest text-[#8099EC]">LTO Mati District Office</span>
                     <h1 class="text-3xl font-bold mt-2 leading-snug">Edge-IoT Drowsiness & Telemetry Portal</h1>
@@ -41,9 +41,18 @@
 
         <!-- Right Login Form -->
         <div class="p-8 sm:p-12 flex flex-col justify-center">
-            <div class="md:hidden flex items-center gap-3 mb-6">
-                <img src="{{ asset('images/logo.jpg') }}" alt="DriveGuard Logo" class="w-10 h-10 rounded-xl object-cover border border-slate-200">
-                <span class="text-xl font-bold text-slate-900">DriveGuard</span>
+            <div class="flex items-center justify-between mb-6">
+                <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#465FFF] transition">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                    </svg>
+                    <span>Back to DriveGuard Home</span>
+                </a>
+
+                <div class="md:hidden flex items-center gap-2">
+                    <img src="{{ asset('images/logo.jpg') }}" alt="DriveGuard Logo" class="w-8 h-8 rounded-lg object-cover border border-slate-200">
+                    <span class="text-base font-bold text-slate-900">DriveGuard</span>
+                </div>
             </div>
 
             <h2 class="text-2xl font-bold text-slate-900">Sign In</h2>
@@ -103,10 +112,10 @@
                     </label>
 
                     @if (Route::has('password.otp.request'))
-    <a href="{{ route('password.otp.request') }}" class="text-xs font-semibold text-[#465FFF] hover:underline">
-        Forgot password?
-    </a>
-@endif
+                        <a href="{{ route('password.otp.request') }}" class="text-xs font-semibold text-[#465FFF] hover:underline">
+                            Forgot password?
+                        </a>
+                    @endif
                 </div>
 
                 <button type="submit"

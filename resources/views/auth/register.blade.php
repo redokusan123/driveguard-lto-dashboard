@@ -11,6 +11,15 @@
 </head>
 <body class="bg-[#F9FAFB] min-h-screen flex items-center justify-center p-4 antialiased">
     <div class="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200 p-8">
+        <div class="mb-5">
+            <a href="{{ route('home') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#465FFF] transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" />
+                </svg>
+                <span>Back to DriveGuard Home</span>
+            </a>
+        </div>
+
         <div class="flex items-center gap-3 mb-6">
             <img src="{{ asset('images/logo.jpg') }}" alt="DriveGuard Logo" class="w-11 h-11 rounded-xl object-cover border border-slate-200">
             <div>
