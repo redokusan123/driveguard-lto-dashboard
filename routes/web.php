@@ -13,25 +13,27 @@ Route::get('/', function () {
         : redirect()->route('login');
 });
 
-// 2. Protected & Email-Verified LTO Admin Routes
+// 2. Forgot Password via 6-Digit Email OTP (Accessible while logged out)
+Route::get('forgot-password-otp', [PasswordOtpController::class, 'create'])
+    ->name('password.otp.request');
+Route::post('forgot-password-otp/send', [PasswordOtpController::class, 'sendOtp'])
+    ->middleware('throttle:10,1')
+    ->name('password.otp.send');
+Route::post('forgot-password-otp/verify', [PasswordOtpController::class, 'verifyOtp'])
+    ->middleware('throttle:15,1')
+    ->name('password.otp.verify');
+Route::get('reset-password-otp', [PasswordOtpController::class, 'showResetForm'])
+    ->name('password.otp.reset.form');
+Route::post('reset-password-otp', [PasswordOtpController::class, 'resetPassword'])
+    ->name('password.otp.reset');
+
+// 3. Protected & Email-Verified LTO Admin Routes
 Route::middleware(['auth', 'verified'])->group(function () {
     // Telemetry Dashboard & Reports
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/export-pdf', [DashboardController::class, 'exportPdf'])->name('dashboard.export-pdf');
     Route::delete('/violations/{violation}', [DashboardController::class, 'destroyViolation'])->name('violations.destroy');
-// Forgot Password via 6-Digit Email OTP (Step 5)
-    Route::get('forgot-password-otp', [PasswordOtpController::class, 'create'])
-        ->name('password.otp.request');
-    Route::post('forgot-password-otp/send', [PasswordOtpController::class, 'sendOtp'])
-        ->middleware('throttle:10,1')
-        ->name('password.otp.send');
-    Route::post('forgot-password-otp/verify', [PasswordOtpController::class, 'verifyOtp'])
-        ->middleware('throttle:15,1')
-        ->name('password.otp.verify');
-    Route::get('reset-password-otp', [PasswordOtpController::class, 'showResetForm'])
-        ->name('password.otp.reset.form');
-    Route::post('reset-password-otp', [PasswordOtpController::class, 'resetPassword'])
-        ->name('password.otp.reset');
+
     // Active Session & Device Management
     Route::delete('/sessions/{sessionId}', [DashboardController::class, 'destroySession'])->name('sessions.destroy');
     Route::post('/sessions/logout-others', [DashboardController::class, 'logoutOtherDevices'])->name('sessions.logout-others');
