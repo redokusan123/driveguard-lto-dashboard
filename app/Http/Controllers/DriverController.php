@@ -15,6 +15,9 @@ class DriverController extends Controller
         $search = $request->input('search');
 
         $drivers = Driver::withCount('violationLogs')
+            ->with(['violationLogs' => function ($query) {
+                $query->orderByDesc('recorded_at')->take(20);
+            }])
             ->when($search, function ($query, $search) {
                 $query->where('name', 'like', "%{$search}%")
                       ->orWhere('license_number', 'like', "%{$search}%")

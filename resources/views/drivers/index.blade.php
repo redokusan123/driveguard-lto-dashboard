@@ -248,6 +248,17 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 @forelse($drivers as $driver)
+                                    @php
+                                        $driverLogsPayload = $driver->violationLogs->map(function ($log) {
+                                            return [
+                                                'violation_type' => $log->violation_type ?? 'Drowsiness Alert',
+                                                'speed'          => number_format((float) ($log->speed ?? 0), 1),
+                                                'recorded_at'    => $log->recorded_at ? \Carbon\Carbon::parse($log->recorded_at)->format('M d, Y h:i A') : 'N/A',
+                                                'lat'            => (float) ($log->gps_latitude ?? 0),
+                                                'lng'            => (float) ($log->gps_longitude ?? 0),
+                                            ];
+                                        })->values();
+                                    @endphp
                                     <tr class="hover:bg-slate-50/70 transition">
                                         <td class="px-6 py-4 whitespace-nowrap">
                                             <div class="flex items-center gap-3">
@@ -282,6 +293,13 @@
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-3">
                                             <button type="button"
+                                                data-driver-name="{{ $driver->name }}"
+                                                data-driver-license="{{ $driver->license_number }}"
+                                                data-driver-plate="{{ $driver->plate_number ?? 'Unassigned' }}"
+                                                data-logs='@json($driverLogsPayload)'
+                                                onclick="openLogsModalFromBtn(this)"
+                                                class="text-slate-600 hover:text-slate-900 font-medium">Logs</button>
+                                            <button type="button"
                                                 onclick="openEditModal({{ $driver->id }}, '{{ addslashes($driver->name) }}', '{{ $driver->license_number }}', '{{ $driver->plate_number }}', '{{ $driver->vehicle_type }}', '{{ $driver->contact_number }}')"
                                                 class="text-[#465FFF] hover:text-blue-800 font-medium">Edit</button>
                                             <button type="button"
@@ -302,6 +320,43 @@
                 </div>
 
             </main>
+        </div>
+    </div>
+
+    <!-- Driver Violation History Modal -->
+    <div id="logsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="if(event.target === this) closeModals()">
+        <div class="bg-white rounded-2xl shadow-xl max-w-2xl w-full p-6 border border-slate-200 max-h-[85vh] flex flex-col">
+            <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                <div>
+                    <h2 id="logsModalTitle" class="text-lg font-bold text-slate-900">Driver Violation History</h2>
+                    <p id="logsModalSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+                </div>
+                <button type="button" onclick="closeModals()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div class="overflow-y-auto mt-4 flex-1">
+                <table class="min-w-full divide-y divide-slate-100">
+                    <thead class="bg-[#F9FAFB] sticky top-0">
+                        <tr>
+                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Violation</th>
+                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Speed</th>
+                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">GPS</th>
+                            <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="logsModalBody" class="divide-y divide-slate-100 bg-white text-xs"></tbody>
+                </table>
+            </div>
+
+            <div class="pt-4 mt-4 border-t border-slate-100 flex justify-end">
+                <button type="button" onclick="closeModals()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                    Close
+                </button>
+            </div>
         </div>
     </div>
 
@@ -448,6 +503,15 @@
     </div>
 
     <script>
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
         function formatName(val) {
             return (val || '').replace(/[.,]/g, '').toUpperCase();
         }
@@ -485,6 +549,44 @@
             if (digits.length > 4) out += '-' + digits.slice(4, 7);
             if (digits.length > 7) out += '-' + digits.slice(7, 11);
             return out;
+        }
+
+        function openLogsModalFromBtn(btn) {
+            const name = btn.dataset.driverName || 'Driver';
+            const license = btn.dataset.driverLicense || 'N/A';
+            const plate = btn.dataset.driverPlate || 'Unassigned';
+            let logs = [];
+            try {
+                logs = JSON.parse(btn.dataset.logs || '[]');
+            } catch (e) {
+                logs = [];
+            }
+
+            document.getElementById('logsModalTitle').textContent = name + ' — Violation History';
+            document.getElementById('logsModalSubtitle').textContent = 'License: ' + license + ' • Plate: ' + plate + ' (Showing latest ' + logs.length + ')';
+
+            const tbody = document.getElementById('logsModalBody');
+            if (!logs.length) {
+                tbody.innerHTML = '<tr><td colspan="4" class="px-4 py-8 text-center text-slate-400">No violation logs recorded for this driver.</td></tr>';
+            } else {
+                tbody.innerHTML = logs.map(item => {
+                    const hasGps = Number(item.lat) !== 0 && Number(item.lng) !== 0;
+                    const gpsCell = hasGps
+                        ? `<a href="https://maps.google.com/?q=${encodeURIComponent(item.lat)},${encodeURIComponent(item.lng)}" target="_blank" class="text-[#465FFF] hover:underline font-mono">${Number(item.lat).toFixed(4)}, ${Number(item.lng).toFixed(4)}</a>`
+                        : '<span class="text-slate-400">No GPS</span>';
+
+                    return `
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-4 py-3 whitespace-nowrap"><span class="px-2 py-0.5 rounded-full bg-red-50 text-red-600 font-semibold">${escapeHtml(item.violation_type)}</span></td>
+                            <td class="px-4 py-3 whitespace-nowrap font-medium text-slate-700">${escapeHtml(item.speed)} km/h</td>
+                            <td class="px-4 py-3 whitespace-nowrap">${gpsCell}</td>
+                            <td class="px-4 py-3 whitespace-nowrap text-slate-500">${escapeHtml(item.recorded_at)}</td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            document.getElementById('logsModal').classList.remove('hidden');
         }
 
         function openAddModal() {
@@ -527,6 +629,7 @@
         }
 
         function closeModals() {
+            document.getElementById('logsModal').classList.add('hidden');
             document.getElementById('addModal').classList.add('hidden');
             document.getElementById('editModal').classList.add('hidden');
             document.getElementById('deleteModal').classList.add('hidden');
