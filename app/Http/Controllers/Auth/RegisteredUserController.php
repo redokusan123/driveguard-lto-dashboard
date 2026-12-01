@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
@@ -57,9 +58,18 @@ class RegisteredUserController extends Controller
             'password' => Hash::make($request->password),
         ]);
 
-        event(new Registered($user));
-
         Auth::login($user);
+
+        try {
+            event(new Registered($user));
+        } catch (\Throwable $e) {
+            Log::error('Registration verification email failed: ' . $e->getMessage());
+
+            return redirect()->route('verification.notice')
+                ->withErrors([
+                    'email' => 'Account created, but verification email could not be sent to this address yet: ' . $e->getMessage(),
+                ]);
+        }
 
         return redirect()->route('verification.notice');
     }
