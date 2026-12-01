@@ -135,14 +135,20 @@
 
                 <!-- Flash Messages -->
                 @if(session('success'))
-                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm font-medium">
-                        {{ session('success') }}
+                    <div class="bg-emerald-50 border border-emerald-200 text-emerald-800 px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2.5">
+                        <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                        <span>{{ session('success') }}</span>
                     </div>
                 @endif
 
                 @if($errors->any())
-                    <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm">
-                        <ul class="list-disc pl-5 space-y-1">
+                    <div class="bg-red-50 border border-red-200 text-red-800 px-4 py-3 rounded-xl text-sm flex items-start gap-2.5">
+                        <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                        </svg>
+                        <ul class="list-disc pl-4 space-y-1">
                             @foreach($errors->all() as $error)
                                 <li>{{ $error }}</li>
                             @endforeach
@@ -275,13 +281,12 @@
                                             @endif
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap text-right text-sm space-x-3">
-                                            <button onclick="openEditModal({{ $driver->id }}, '{{ addslashes($driver->name) }}', '{{ $driver->license_number }}', '{{ $driver->plate_number }}', '{{ $driver->vehicle_type }}', '{{ $driver->contact_number }}')"
+                                            <button type="button"
+                                                onclick="openEditModal({{ $driver->id }}, '{{ addslashes($driver->name) }}', '{{ $driver->license_number }}', '{{ $driver->plate_number }}', '{{ $driver->vehicle_type }}', '{{ $driver->contact_number }}')"
                                                 class="text-[#465FFF] hover:text-blue-800 font-medium">Edit</button>
-                                            <form action="{{ route('drivers.destroy', $driver->id) }}" method="POST" class="inline" onsubmit="return confirm('Remove this driver account?');">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="text-red-600 hover:text-red-800 font-medium">Delete</button>
-                                            </form>
+                                            <button type="button"
+                                                onclick="openDeleteModal('{{ route('drivers.destroy', $driver->id) }}', '{{ addslashes($driver->name) }}', '{{ $driver->license_number }}', {{ (int) $driver->violation_logs_count }})"
+                                                class="text-red-600 hover:text-red-800 font-medium">Delete</button>
                                         </td>
                                     </tr>
                                 @empty
@@ -300,8 +305,41 @@
         </div>
     </div>
 
+    <!-- Custom Delete Confirmation Modal -->
+    <div id="deleteModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="if(event.target === this) closeModals()">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
+            <div class="flex items-start gap-3.5">
+                <div class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z" />
+                    </svg>
+                </div>
+                <div class="flex-1 min-w-0">
+                    <h2 class="text-lg font-bold text-slate-900">Remove Driver Account</h2>
+                    <p class="text-xs text-slate-500 mt-1 leading-relaxed">
+                        Are you sure you want to delete <span id="deleteDriverName" class="font-semibold text-slate-800">this driver</span> (<span id="deleteDriverLicense" class="font-mono text-slate-700"></span>)? This action cannot be undone.
+                    </p>
+                    <p id="deleteViolationsWarning" class="hidden mt-2.5 text-xs font-medium text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2">
+                        This driver has <span id="deleteViolationsCount" class="font-bold">0</span> synced violation log(s) that will also be removed.
+                    </p>
+                </div>
+            </div>
+
+            <form id="deleteForm" method="POST" class="mt-6 flex justify-end gap-2">
+                @csrf
+                @method('DELETE')
+                <button type="button" onclick="closeModals()" class="px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 rounded-xl transition">
+                    Cancel
+                </button>
+                <button type="submit" id="deleteSubmitBtn" class="px-4 py-2 text-sm bg-red-600 hover:bg-red-700 text-white rounded-xl font-medium transition inline-flex items-center gap-1.5">
+                    Yes, Delete Driver
+                </button>
+            </form>
+        </div>
+    </div>
+
     <!-- Add Driver Modal -->
-    <div id="addModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div id="addModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="if(event.target === this) closeModals()">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
             <h2 class="text-lg font-bold text-slate-900 mb-1">Register New Driver</h2>
             <p class="text-xs text-slate-500 mb-5">Create an authorized LTO account for the DriveGuard app.</p>
@@ -355,7 +393,7 @@
     </div>
 
     <!-- Edit Driver Modal -->
-    <div id="editModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div id="editModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50" onclick="if(event.target === this) closeModals()">
         <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
             <h2 class="text-lg font-bold text-slate-900 mb-1">Edit Driver / Reset Password</h2>
             <p class="text-xs text-slate-500 mb-5">Update driver profile, assigned vehicle, or mobile login password.</p>
@@ -467,12 +505,51 @@
             document.getElementById('editModal').classList.remove('hidden');
         }
 
+        function openDeleteModal(actionUrl, name, license, violationsCount) {
+            document.getElementById('deleteForm').action = actionUrl;
+            document.getElementById('deleteDriverName').textContent = name || 'this driver';
+            document.getElementById('deleteDriverLicense').textContent = license || 'N/A';
+
+            const warningBox = document.getElementById('deleteViolationsWarning');
+            const countEl = document.getElementById('deleteViolationsCount');
+            if (Number(violationsCount) > 0) {
+                countEl.textContent = violationsCount;
+                warningBox.classList.remove('hidden');
+            } else {
+                warningBox.classList.add('hidden');
+            }
+
+            const btn = document.getElementById('deleteSubmitBtn');
+            btn.disabled = false;
+            btn.textContent = 'Yes, Delete Driver';
+
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
         function closeModals() {
             document.getElementById('addModal').classList.add('hidden');
             document.getElementById('editModal').classList.add('hidden');
+            document.getElementById('deleteModal').classList.add('hidden');
         }
 
         document.addEventListener('DOMContentLoaded', function () {
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    closeModals();
+                }
+            });
+
+            const deleteForm = document.getElementById('deleteForm');
+            if (deleteForm) {
+                deleteForm.addEventListener('submit', function () {
+                    const btn = document.getElementById('deleteSubmitBtn');
+                    if (btn) {
+                        btn.disabled = true;
+                        btn.textContent = 'Deleting...';
+                    }
+                });
+            }
+
             document.querySelectorAll('#addModal input[name="name"], #editModal input[name="name"]').forEach(el => {
                 el.addEventListener('input', () => {
                     el.value = formatName(el.value);

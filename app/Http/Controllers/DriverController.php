@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Driver;
 use App\Models\ViolationLog;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 class DriverController extends Controller
@@ -115,6 +116,29 @@ class DriverController extends Controller
 
         return redirect()->route('drivers.index')
             ->with('success', 'Driver details updated successfully.');
+    }
+
+    public function destroy(Driver $driver)
+    {
+        try {
+            DB::transaction(function () use ($driver) {
+                if (method_exists($driver, 'violationLogs')) {
+                    $driver->violationLogs()->delete();
+                }
+
+                $driver->delete();
+            });
+
+            return redirect()->route('drivers.index')
+                ->with('success', 'Driver account removed successfully.');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return redirect()->route('drivers.index')
+                ->withErrors([
+                    'delete' => 'Unable to remove driver account: ' . $e->getMessage(),
+                ]);
+        }
     }
 
     private function normalizeDriverPayload(Request $request): array
