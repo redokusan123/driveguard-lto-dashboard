@@ -102,11 +102,11 @@
                         <span>Keep me logged in</span>
                     </label>
 
-                    @if (Route::has('password.request'))
-                        <a href="{{ route('password.request') }}" class="text-xs font-semibold text-[#465FFF] hover:underline">
-                            Forgot password?
-                        </a>
-                    @endif
+                    @if (Route::has('password.otp.request'))
+    <a href="{{ route('password.otp.request') }}" class="text-xs font-semibold text-[#465FFF] hover:underline">
+        Forgot password?
+    </a>
+@endif
                 </div>
 
                 <button type="submit"
