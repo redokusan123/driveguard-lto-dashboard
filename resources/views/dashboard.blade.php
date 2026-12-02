@@ -240,17 +240,66 @@
                 <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
                     <!-- Spatial Heatmap Card -->
                     <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col">
-                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
                             <div>
-                                <h2 class="text-lg font-bold text-slate-900">High-Risk Route Spatial Heatmap</h2>
-                                <p class="text-xs text-slate-500">Real-time drowsiness hotspots across Lupon & Davao Oriental routes.</p>
+                                <div class="flex items-center gap-2">
+                                    <h2 class="text-lg font-bold text-slate-900">High-Risk Route Spatial Heatmap</h2>
+                                    <span class="px-2 py-0.5 text-[10px] font-bold uppercase rounded-full bg-red-100 text-red-700">
+                                        Risk Zones Highlighted
+                                    </span>
+                                </div>
+                                <p class="text-xs text-slate-500">Flagged drowsiness locations & high-risk corridors based on synced telemetry.</p>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 bg-slate-100 px-3 py-1.5 rounded-lg">
-                                <span class="w-2 h-2 rounded-full bg-red-500"></span>
-                                {{ count($heatmapData) }} Plotted GPS Points
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
+                                <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
+                                {{ count($heatmapData) }} Flagged GPS Points
                             </span>
                         </div>
-                        <div id="map" class="w-full rounded-xl border border-slate-200 flex-1" style="min-height: 360px; z-index: 1;"></div>
+
+                        <!-- Legend + Quick Focus Buttons -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px]">
+                            <div class="flex flex-wrap items-center gap-3 text-slate-600">
+                                <span class="inline-flex items-center gap-1.5 font-medium">
+                                    <span class="w-3 h-3 rounded-full bg-red-600 border-2 border-white shadow-xs"></span>
+                                    High-Risk / Microsleep & Unresponsive
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 font-medium">
+                                    <span class="w-3 h-3 rounded-full bg-amber-500 border-2 border-white shadow-xs"></span>
+                                    Other Fatigue Alert
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 font-medium">
+                                    <span class="w-3 h-3 rounded-full bg-red-500/25 border border-red-500"></span>
+                                    Danger Radius
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5" id="hotspotJumpButtons"></div>
+                        </div>
+
+                        <div id="map" class="w-full rounded-xl border border-slate-200 flex-1" style="min-height: 380px; z-index: 1;"></div>
+                    </div>
+
+                        <!-- Legend + Quick Focus Buttons -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px]">
+                            <div class="flex flex-wrap items-center gap-3 text-slate-600">
+                                <span class="inline-flex items-center gap-1.5 font-medium">
+                                    <span class="w-3 h-3 rounded-full bg-red-600 border-2 border-white shadow-xs"></span>
+                                    High-Risk / Microsleep & Unresponsive
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 font-medium">
+                                    <span class="w-3 h-3 rounded-full bg-amber-500 border-2 border-white shadow-xs"></span>
+                                    Other Fatigue Alert
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 font-medium">
+                                    <span class="w-3 h-3 rounded-full bg-red-500/25 border border-red-500"></span>
+                                    Danger Radius
+                                </span>
+                            </div>
+
+                            <div class="flex items-center gap-1.5" id="hotspotJumpButtons"></div>
+                        </div>
+
+                        <div id="map" class="w-full rounded-xl border border-slate-200 flex-1" style="min-height: 380px; z-index: 1;"></div>
                     </div>
 
                     <!-- Violation Breakdown Donut Chart Card -->
@@ -533,25 +582,133 @@
         </div>
     </div>
 
-    <!-- Leaflet Heatmap Script -->
+    <!-- Leaflet Heatmap & Risk Markers Script -->
     <script>
-        var map = L.map('map').setView([6.9534, 126.2167], 11);
+        (function () {
+            const defaultCenter = [6.9534, 126.2167];
+            const map = L.map('map').setView(defaultCenter, 10);
 
-        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap contributors',
-            maxZoom: 18,
-        }).addTo(map);
-
-        var heatData = @json($heatmapData);
-
-        if (heatData.length > 0) {
-            L.heatLayer(heatData, {
-                radius: 25,
-                blur: 15,
-                maxZoom: 17,
-                gradient: {0.4: 'blue', 0.6: 'lime', 0.8: 'yellow', 1.0: 'red'}
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 18,
             }).addTo(map);
-        }
+
+            const heatData = @json($heatmapData ?? []);
+            const markersData = @json($heatmapMarkers ?? []);
+
+            function escapeHtml(str) {
+                return String(str ?? '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+
+            if (Array.isArray(heatData) && heatData.length > 0) {
+                // Boost weight slightly so low point counts still show vivid red/amber intensity
+                const boostedHeat = heatData.map(pt => [pt[0], pt[1], Math.min(1.0, (pt[2] || 1) * 1.25)]);
+
+                L.heatLayer(boostedHeat, {
+                    radius: 34,
+                    blur: 22,
+                    maxZoom: 17,
+                    minOpacity: 0.45,
+                    gradient: {
+                        0.2: '#38BDF8',
+                        0.45: '#FACC15',
+                        0.7: '#F97316',
+                        1.0: '#DC2626'
+                    }
+                }).addTo(map);
+            }
+
+            const bounds = [];
+            const leafletMarkers = [];
+
+            if (Array.isArray(markersData) && markersData.length > 0) {
+                markersData.forEach((item, idx) => {
+                    const lat = Number(item.lat);
+                    const lng = Number(item.lng);
+                    if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+                    bounds.push([lat, lng]);
+
+                    const isHigh = item.severity === 'high';
+                    const mainColor = isHigh ? '#DC2626' : '#D97706';
+                    const fillColor = isHigh ? '#EF4444' : '#F59E0B';
+
+                    // Danger / high-risk zone circle around flagged coordinate
+                    L.circle([lat, lng], {
+                        radius: isHigh ? 650 : 450,
+                        color: mainColor,
+                        weight: 1.5,
+                        opacity: 0.85,
+                        fillColor: fillColor,
+                        fillOpacity: 0.16,
+                    }).addTo(map);
+
+                    // Prominent marker pin/dot so the exact flagged spot stands out clearly
+                    const marker = L.circleMarker([lat, lng], {
+                        radius: isHigh ? 9 : 7,
+                        color: '#FFFFFF',
+                        weight: 2.5,
+                        opacity: 1,
+                        fillColor: mainColor,
+                        fillOpacity: 0.95,
+                    }).addTo(map);
+
+                    const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
+                    const badgeBg = isHigh ? 'background:#FEE2E2;color:#B91C1C;' : 'background:#FEF3C7;color:#B45309;';
+
+                    marker.bindPopup(`
+                        <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                                <strong style="color:#0F172A;font-size:13px;">${escapeHtml(item.violation_type)}</strong>
+                                <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${badgeBg}">
+                                    ${isHigh ? 'HIGH RISK' : 'ALERT'}
+                                </span>
+                            </div>
+                            <div style="color:#334155;"><strong>Driver:</strong> ${escapeHtml(item.driver)}</div>
+                            <div style="color:#475569;"><strong>License:</strong> ${escapeHtml(item.license)} • <strong>Plate:</strong> ${escapeHtml(item.plate)}</div>
+                            <div style="color:#475569;"><strong>Speed:</strong> ${escapeHtml(item.speed)} km/h</div>
+                            <div style="color:#64748B;font-size:11px;margin-top:4px;">${escapeHtml(item.recorded_at)}</div>
+                            <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;">
+                                <a href="${mapsUrl}" target="_blank" style="color:#465FFF;font-weight:600;text-decoration:none;">
+                                    Open in Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)}) →
+                                </a>
+                            </div>
+                        </div>
+                    `);
+
+                    leafletMarkers.push({ marker, lat, lng, item });
+                });
+
+                // Fit map to show all flagged violation points clearly
+                if (bounds.length === 1) {
+                    map.setView(bounds[0], 13);
+                } else if (bounds.length > 1) {
+                    map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
+                }
+
+                // Render up to 3 quick-jump buttons for recent high-risk spots
+                const jumpContainer = document.getElementById('hotspotJumpButtons');
+                if (jumpContainer && leafletMarkers.length > 0) {
+                    leafletMarkers.slice(0, 3).forEach((entry, i) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold transition';
+                        btn.textContent = `Spot #${i + 1}`;
+                        btn.title = `${entry.item.violation_type} — ${entry.item.driver} (${entry.item.recorded_at})`;
+                        btn.addEventListener('click', () => {
+                            map.setView([entry.lat, entry.lng], 14, { animate: true });
+                            entry.marker.openPopup();
+                        });
+                        jumpContainer.appendChild(btn);
+                    });
+                }
+            }
+        })();
     </script>
 
     <!-- Chart.js Donut Script -->

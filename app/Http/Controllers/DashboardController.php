@@ -25,15 +25,47 @@ class DashboardController extends Controller
         $todayViolations = ViolationLog::whereDate('recorded_at', today())->count();
         $avgSpeed = round(ViolationLog::avg('speed') ?? 0, 1);
 
-        // 2. Heatmap Data (exclude 0.0, 0.0 invalid GPS locks)
-        $heatmapLogs = ViolationLog::whereNotNull('gps_latitude')
+        // 2. Heatmap Data & Hotspot Markers (exclude 0.0, 0.0 invalid GPS locks)
+        $heatmapLogs = ViolationLog::with('driver')
+            ->whereNotNull('gps_latitude')
             ->whereNotNull('gps_longitude')
             ->where('gps_latitude', '!=', 0)
             ->where('gps_longitude', '!=', 0)
-            ->get(['gps_latitude', 'gps_longitude']);
+            ->orderByDesc('recorded_at')
+            ->get([
+                'id',
+                'driver_id',
+                'violation_type',
+                'speed',
+                'gps_latitude',
+                'gps_longitude',
+                'recorded_at',
+            ]);
 
         $heatmapData = $heatmapLogs->map(function ($log) {
             return [(float) $log->gps_latitude, (float) $log->gps_longitude, 1.0];
+        })->values()->toArray();
+
+        $heatmapMarkers = $heatmapLogs->map(function ($log) {
+            $lat = (float) $log->gps_latitude;
+            $lng = (float) $log->gps_longitude;
+            $isCritical = str_contains(strtolower((string) $log->violation_type), 'microsleep')
+                || str_contains(strtolower((string) $log->violation_type), 'unresponsive');
+
+            return [
+                'id'             => $log->id,
+                'lat'            => $lat,
+                'lng'            => $lng,
+                'driver'         => $log->driver->name ?? 'Unknown Driver',
+                'license'        => $log->driver->license_number ?? 'N/A',
+                'plate'          => $log->driver->plate_number ?? 'N/A',
+                'violation_type' => $log->violation_type ?? 'Drowsiness Alert',
+                'speed'          => number_format((float) ($log->speed ?? 0), 1),
+                'recorded_at'    => $log->recorded_at
+                    ? Carbon::parse($log->recorded_at)->format('M d, Y h:i A')
+                    : 'N/A',
+                'severity'       => $isCritical ? 'high' : 'moderate',
+            ];
         })->values()->toArray();
 
         // 3. Violation Breakdown for Donut Chart
