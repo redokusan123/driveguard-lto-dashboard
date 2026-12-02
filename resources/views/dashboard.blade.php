@@ -279,29 +279,6 @@
                         <div id="map" class="w-full rounded-xl border border-slate-200 flex-1" style="min-height: 380px; z-index: 1;"></div>
                     </div>
 
-                        <!-- Legend + Quick Focus Buttons -->
-                        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px]">
-                            <div class="flex flex-wrap items-center gap-3 text-slate-600">
-                                <span class="inline-flex items-center gap-1.5 font-medium">
-                                    <span class="w-3 h-3 rounded-full bg-red-600 border-2 border-white shadow-xs"></span>
-                                    High-Risk / Microsleep & Unresponsive
-                                </span>
-                                <span class="inline-flex items-center gap-1.5 font-medium">
-                                    <span class="w-3 h-3 rounded-full bg-amber-500 border-2 border-white shadow-xs"></span>
-                                    Other Fatigue Alert
-                                </span>
-                                <span class="inline-flex items-center gap-1.5 font-medium">
-                                    <span class="w-3 h-3 rounded-full bg-red-500/25 border border-red-500"></span>
-                                    Danger Radius
-                                </span>
-                            </div>
-
-                            <div class="flex items-center gap-1.5" id="hotspotJumpButtons"></div>
-                        </div>
-
-                        <div id="map" class="w-full rounded-xl border border-slate-200 flex-1" style="min-height: 380px; z-index: 1;"></div>
-                    </div>
-
                     <!-- Violation Breakdown Donut Chart Card -->
                     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
                         <div>
@@ -578,6 +555,7 @@
                         </div>
                     </div>
                 @endif
+
             </main>
         </div>
     </div>
@@ -606,7 +584,6 @@
             }
 
             if (Array.isArray(heatData) && heatData.length > 0) {
-                // Boost weight slightly so low point counts still show vivid red/amber intensity
                 const boostedHeat = heatData.map(pt => [pt[0], pt[1], Math.min(1.0, (pt[2] || 1) * 1.25)]);
 
                 L.heatLayer(boostedHeat, {
@@ -627,7 +604,7 @@
             const leafletMarkers = [];
 
             if (Array.isArray(markersData) && markersData.length > 0) {
-                markersData.forEach((item, idx) => {
+                markersData.forEach((item) => {
                     const lat = Number(item.lat);
                     const lng = Number(item.lng);
                     if (Number.isNaN(lat) || Number.isNaN(lng)) return;
@@ -638,7 +615,6 @@
                     const mainColor = isHigh ? '#DC2626' : '#D97706';
                     const fillColor = isHigh ? '#EF4444' : '#F59E0B';
 
-                    // Danger / high-risk zone circle around flagged coordinate
                     L.circle([lat, lng], {
                         radius: isHigh ? 650 : 450,
                         color: mainColor,
@@ -648,7 +624,6 @@
                         fillOpacity: 0.16,
                     }).addTo(map);
 
-                    // Prominent marker pin/dot so the exact flagged spot stands out clearly
                     const marker = L.circleMarker([lat, lng], {
                         radius: isHigh ? 9 : 7,
                         color: '#FFFFFF',
@@ -684,14 +659,12 @@
                     leafletMarkers.push({ marker, lat, lng, item });
                 });
 
-                // Fit map to show all flagged violation points clearly
                 if (bounds.length === 1) {
                     map.setView(bounds[0], 13);
                 } else if (bounds.length > 1) {
                     map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
                 }
 
-                // Render up to 3 quick-jump buttons for recent high-risk spots
                 const jumpContainer = document.getElementById('hotspotJumpButtons');
                 if (jumpContainer && leafletMarkers.length > 0) {
                     leafletMarkers.slice(0, 3).forEach((entry, i) => {
