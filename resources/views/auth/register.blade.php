@@ -89,10 +89,10 @@
                 </div>
             </div>
 
-            <button type="submit"
-                class="w-full bg-[#465FFF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm transition">
-                Register & Verify Email
-            </button>
+           <button type="submit"
+    class="w-full bg-[#465FFF] hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl text-sm shadow-sm transition">
+    Submit for Admin Approval
+</button>
         </form>
 
         <div class="mt-6 text-center text-xs text-slate-500">
