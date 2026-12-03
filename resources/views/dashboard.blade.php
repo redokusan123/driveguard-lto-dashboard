@@ -468,6 +468,74 @@
                     </div>
                 </div>
 
+                <!-- Pending Admin Account Approvals (Primary Admin Only) -->
+                @if($canManageSessions ?? false)
+                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+                        <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">Pending Admin Account Approvals</h2>
+                                <p class="text-xs text-slate-500">Review new LTO admin registration requests before enabling email verification, OTP, and portal access.</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg {{ ($pendingAdminUsers ?? collect())->count() > 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600' }}">
+                                {{ ($pendingAdminUsers ?? collect())->count() }} Pending Requests
+                            </span>
+                        </div>
+
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-slate-100">
+                                <thead class="bg-[#F9FAFB]">
+                                    <tr>
+                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Applicant Name</th>
+                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Email Address</th>
+                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Requested At</th>
+                                        <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Approval Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody class="divide-y divide-slate-100 bg-white">
+                                    @forelse(($pendingAdminUsers ?? []) as $pendingUser)
+                                        <tr class="hover:bg-slate-50/70 transition">
+                                            <td class="px-6 py-3.5 whitespace-nowrap text-sm font-semibold text-slate-900">
+                                                {{ $pendingUser->name }}
+                                            </td>
+                                            <td class="px-6 py-3.5 whitespace-nowrap text-sm text-slate-600">
+                                                {{ $pendingUser->email }}
+                                            </td>
+                                            <td class="px-6 py-3.5 whitespace-nowrap text-sm text-slate-500">
+                                                {{ $pendingUser->created_at ? $pendingUser->created_at->format('M d, Y h:i A') : 'N/A' }}
+                                            </td>
+                                            <td class="px-6 py-3.5 whitespace-nowrap text-right text-xs space-x-2">
+                                                <form method="POST" action="{{ route('admin-approvals.approve', $pendingUser->id) }}" class="inline">
+                                                    @csrf
+                                                    <button type="submit"
+                                                        class="px-3.5 py-1.5 font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">
+                                                        Approve
+                                                    </button>
+                                                </form>
+
+                                                <form method="POST" action="{{ route('admin-approvals.reject', $pendingUser->id) }}" class="inline"
+                                                    onsubmit="return confirm('Reject and remove this pending admin account request?');">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button type="submit"
+                                                        class="px-3.5 py-1.5 font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
+                                                        Reject
+                                                    </button>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    @empty
+                                        <tr>
+                                            <td colspan="4" class="px-6 py-8 text-center text-sm text-slate-400">
+                                                No pending admin account requests at the moment.
+                                            </td>
+                                        </tr>
+                                    @endforelse
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                @endif
+                
                 <!-- Active Sessions & Device Management (Primary Admin Only) -->
                 @if($canManageSessions ?? false)
                     <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">

@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\PasswordOtpController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DriverController;
 use App\Http\Controllers\ProfileController;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 // 1. Root Route: DriveGuard Landing Page
@@ -11,7 +12,14 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
-// 2. Forgot Password via 6-Digit Email OTP (Accessible while logged out)
+// 2. Pending Approval Notice (Accessible while logged out)
+Route::get('/pending-approval', function (Request $request) {
+    return view('auth.pending-approval', [
+        'email' => $request->query('email', ''),
+    ]);
+})->name('approval.pending');
+
+// 3. Forgot Password via 6-Digit Email OTP (Accessible while logged out)
 Route::get('forgot-password-otp', [PasswordOtpController::class, 'create'])
     ->name('password.otp.request');
 Route::post('forgot-password-otp/send', [PasswordOtpController::class, 'sendOtp'])
@@ -25,12 +33,16 @@ Route::get('reset-password-otp', [PasswordOtpController::class, 'showResetForm']
 Route::post('reset-password-otp', [PasswordOtpController::class, 'resetPassword'])
     ->name('password.otp.reset');
 
-// 3. Protected & Email-Verified LTO Admin Routes
+// 4. Protected & Email-Verified LTO Admin Routes
 Route::middleware(['auth', 'verified'])->group(function () {
     // Telemetry Dashboard & Reports
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
     Route::get('/dashboard/export-pdf', [DashboardController::class, 'exportPdf'])->name('dashboard.export-pdf');
     Route::delete('/violations/{violation}', [DashboardController::class, 'destroyViolation'])->name('violations.destroy');
+
+    // First Admin Account Approval Controls
+    Route::post('/admin-approvals/{user}/approve', [DashboardController::class, 'approveAdmin'])->name('admin-approvals.approve');
+    Route::delete('/admin-approvals/{user}/reject', [DashboardController::class, 'rejectAdmin'])->name('admin-approvals.reject');
 
     // Active Session & Device Management
     Route::delete('/sessions/{sessionId}', [DashboardController::class, 'destroySession'])->name('sessions.destroy');

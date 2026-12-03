@@ -22,17 +22,11 @@ class AuthenticatedSessionController extends Controller
     private const TRUST_COOKIE_NAME = 'driveguard_trusted_device';
     private const TRUST_DAYS = 30;
 
-    /**
-     * Display the login view.
-     */
     public function create(): View
     {
         return view('auth.login');
     }
 
-    /**
-     * Handle an incoming authentication request.
-     */
     public function store(LoginRequest $request): RedirectResponse
     {
         $email = strtolower(trim((string) $request->input('email')));
@@ -52,10 +46,27 @@ class AuthenticatedSessionController extends Controller
             throw $e;
         }
 
-        $request->session()->regenerate();
-
         /** @var User $user */
         $user = Auth::user();
+
+        if (! $user->isApproved()) {
+            $pendingEmail = $user->email;
+            $status = $user->approval_status ?? 'pending';
+
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            $message = $status === 'rejected'
+                ? 'Your LTO admin account request was rejected by the Primary Administrator.'
+                : 'Your account is still pending Primary Admin approval. Verification and portal access will be available once approved.';
+
+            return redirect()->route('approval.pending', ['email' => $pendingEmail])
+                ->with('error', $message);
+        }
+
+        $request->session()->regenerate();
+
         $userAgent = (string) $request->userAgent();
         $ipAddress = (string) $request->ip();
         $fingerprint = hash('sha256', $user->id . '|' . $userAgent);
@@ -137,9 +148,6 @@ class AuthenticatedSessionController extends Controller
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
-    /**
-     * Destroy an authenticated session.
-     */
     public function destroy(Request $request): RedirectResponse
     {
         Auth::guard('web')->logout();

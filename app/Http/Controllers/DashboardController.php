@@ -12,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class DashboardController extends Controller
 {
@@ -87,31 +88,38 @@ class DashboardController extends Controller
             ->paginate(8)
             ->withQueryString();
 
-        // 5. Login Activity Audit Logs (Step 2)
+        // 5. Login Activity Audit Logs
         $recentLoginActivities = LoginActivity::latest()->take(10)->get();
         $failedLoginCount = LoginActivity::where('status', 'failed')->count();
 
-        // 6. Active Sessions / Logged-In Devices (Primary Admin Only)
+        // 6. Active Sessions & Pending Admin Approvals (Primary Admin Only)
         $canManageSessions = $this->isPrimaryAdmin($request->user());
         $currentSessionId = $request->session()->getId();
         $activeSessions = collect();
+        $pendingAdminUsers = collect();
 
-        if ($canManageSessions && config('session.driver') === 'database') {
-            $activeSessions = DB::table('sessions')
-                ->where('user_id', Auth::id())
-                ->orderByDesc('last_activity')
-                ->get()
-                ->map(function ($session) use ($currentSessionId) {
-                    $ua = (string) ($session->user_agent ?? '');
-                    return (object) [
-                        'id'            => $session->id,
-                        'ip_address'    => $session->ip_address ?? 'Unknown',
-                        'user_agent'    => $ua,
-                        'device_label'  => $this->parseDeviceLabel($ua),
-                        'last_activity' => Carbon::createFromTimestamp($session->last_activity),
-                        'is_current'    => $session->id === $currentSessionId,
-                    ];
-                });
+        if ($canManageSessions) {
+            $pendingAdminUsers = User::where('approval_status', 'pending')
+                ->orderBy('created_at', 'desc')
+                ->get();
+
+            if (config('session.driver') === 'database') {
+                $activeSessions = DB::table('sessions')
+                    ->where('user_id', Auth::id())
+                    ->orderByDesc('last_activity')
+                    ->get()
+                    ->map(function ($session) use ($currentSessionId) {
+                        $ua = (string) ($session->user_agent ?? '');
+                        return (object) [
+                            'id'            => $session->id,
+                            'ip_address'    => $session->ip_address ?? 'Unknown',
+                            'user_agent'    => $ua,
+                            'device_label'  => $this->parseDeviceLabel($ua),
+                            'last_activity' => Carbon::createFromTimestamp($session->last_activity),
+                            'is_current'    => $session->id === $currentSessionId,
+                        ];
+                    });
+            }
         }
 
         return view('dashboard', compact(
@@ -127,8 +135,45 @@ class DashboardController extends Controller
             'recentLoginActivities',
             'failedLoginCount',
             'activeSessions',
-            'canManageSessions'
+            'canManageSessions',
+            'pendingAdminUsers'
         ));
+    }
+
+    public function approveAdmin(Request $request, User $user)
+    {
+        if (! $this->isPrimaryAdmin($request->user())) {
+            abort(403, 'Only the primary LTO administrator can approve admin accounts.');
+        }
+
+        $user->update([
+            'approval_status' => 'approved',
+            'approved_at'     => now(),
+        ]);
+
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (\Throwable $e) {
+            Log::warning('Failed to send verification email after approval: ' . $e->getMessage());
+        }
+
+        return back()->with('success', "Admin account for {$user->email} has been approved.");
+    }
+
+    public function rejectAdmin(Request $request, User $user)
+    {
+        if (! $this->isPrimaryAdmin($request->user())) {
+            abort(403, 'Only the primary LTO administrator can reject admin accounts.');
+        }
+
+        if ((int) $user->id === (int) $request->user()->id) {
+            return back()->with('error', 'You cannot reject your own primary admin account.');
+        }
+
+        $email = $user->email;
+        $user->delete();
+
+        return back()->with('success', "Pending admin request for {$email} has been rejected and removed.");
     }
 
     public function destroyViolation(ViolationLog $violation)

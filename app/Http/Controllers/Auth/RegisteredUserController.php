@@ -4,31 +4,20 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\Rules;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Display the registration view.
-     */
     public function create(): View
     {
         return view('auth.register');
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws ValidationException
-     */
     public function store(Request $request): RedirectResponse
     {
         $request->merge([
@@ -52,25 +41,24 @@ class RegisteredUserController extends Controller
             ]);
         }
 
-        $user = User::create([
-            'name'     => $request->name,
-            'email'    => $request->email,
-            'password' => Hash::make($request->password),
+        // If no user exists yet, this first account becomes approved automatically;
+        // otherwise it stays pending until the first admin approves it.
+        $isFirstUser = User::count() === 0;
+
+        User::create([
+            'name'            => $request->name,
+            'email'           => $request->email,
+            'password'        => Hash::make($request->password),
+            'approval_status' => $isFirstUser ? 'approved' : 'pending',
+            'approved_at'     => $isFirstUser ? now() : null,
         ]);
 
-        Auth::login($user);
-
-        try {
-            event(new Registered($user));
-        } catch (\Throwable $e) {
-            Log::error('Registration verification email failed: ' . $e->getMessage());
-
-            return redirect()->route('verification.notice')
-                ->withErrors([
-                    'email' => 'Account created, but verification email could not be sent to this address yet: ' . $e->getMessage(),
-                ]);
+        if ($isFirstUser) {
+            return redirect()->route('login')
+                ->with('status', 'Primary LTO admin account created. You may now sign in.');
         }
 
-        return redirect()->route('verification.notice');
+        return redirect()->route('approval.pending', ['email' => $request->email])
+            ->with('status', 'Registration submitted! Your account is pending approval from the Primary LTO Administrator.');
     }
 }
