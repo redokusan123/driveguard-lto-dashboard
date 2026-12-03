@@ -250,10 +250,13 @@
                                 </div>
                                 <p class="text-xs text-slate-500">Flagged drowsiness locations & high-risk corridors based on synced telemetry.</p>
                             </div>
-                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-red-700 bg-red-50 border border-red-200 px-3 py-1.5 rounded-lg">
+                            <button type="button" onclick="openFlaggedPointsModal()"
+                                class="inline-flex items-center gap-2 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 border border-red-200 px-3.5 py-1.5 rounded-lg transition cursor-pointer shadow-2xs"
+                                title="Click to view full list of flagged GPS violation points">
                                 <span class="w-2.5 h-2.5 rounded-full bg-red-600 animate-ping"></span>
-                                {{ count($heatmapData) }} Flagged GPS Points
-                            </span>
+                                <span>{{ count($heatmapData) }} Flagged GPS Points</span>
+                                <span class="text-[11px] underline font-bold">View List</span>
+                            </button>
                         </div>
 
                         <!-- Legend + Quick Focus Buttons -->
@@ -556,6 +559,45 @@
                     </div>
                 @endif
 
+                <!-- Flagged GPS Points List Modal -->
+                <div id="flaggedPointsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
+                    onclick="if(event.target === this) closeFlaggedPointsModal()">
+                    <div class="bg-white rounded-2xl shadow-xl max-w-3xl w-full p-6 border border-slate-200 max-h-[85vh] flex flex-col">
+                        <div class="flex items-start justify-between gap-4 pb-4 border-b border-slate-100">
+                            <div>
+                                <h2 id="flaggedPointsModalTitle" class="text-lg font-bold text-slate-900">Flagged GPS Violation Points</h2>
+                                <p class="text-xs text-slate-500 mt-0.5">Select any point to locate it on the High-Risk Route Heatmap or open in Google Maps.</p>
+                            </div>
+                            <button type="button" onclick="closeFlaggedPointsModal()" class="text-slate-400 hover:text-slate-700 p-1 rounded-lg hover:bg-slate-100 transition">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                                </svg>
+                            </button>
+                        </div>
+
+                        <div class="overflow-y-auto mt-4 flex-1">
+                            <table class="min-w-full divide-y divide-slate-100">
+                                <thead class="bg-[#F9FAFB] sticky top-0">
+                                    <tr>
+                                        <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">#</th>
+                                        <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Driver & Violation</th>
+                                        <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Speed & Time</th>
+                                        <th class="px-4 py-2.5 text-left text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Coordinates</th>
+                                        <th class="px-4 py-2.5 text-right text-[11px] font-semibold text-slate-500 uppercase tracking-wider">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="flaggedPointsModalBody" class="divide-y divide-slate-100 bg-white text-xs"></tbody>
+                            </table>
+                        </div>
+
+                        <div class="pt-4 mt-4 border-t border-slate-100 flex justify-end">
+                            <button type="button" onclick="closeFlaggedPointsModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+                                Close
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
             </main>
         </div>
     </div>
@@ -681,6 +723,72 @@
                     });
                 }
             }
+
+            window.focusFlaggedPoint = function (index) {
+                const entry = leafletMarkers[index];
+                if (!entry) return;
+                window.closeFlaggedPointsModal();
+                document.getElementById('map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                map.setView([entry.lat, entry.lng], 15, { animate: true });
+                setTimeout(() => entry.marker.openPopup(), 300);
+            };
+
+            window.openFlaggedPointsModal = function () {
+                const modal = document.getElementById('flaggedPointsModal');
+                const title = document.getElementById('flaggedPointsModalTitle');
+                const tbody = document.getElementById('flaggedPointsModalBody');
+                if (!modal || !tbody) return;
+
+                title.textContent = `Flagged GPS Violation Points (${leafletMarkers.length})`;
+
+                if (!leafletMarkers.length) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No valid GPS violation points plotted yet.</td></tr>';
+                } else {
+                    tbody.innerHTML = leafletMarkers.map((entry, idx) => {
+                        const item = entry.item;
+                        const isHigh = item.severity === 'high';
+                        const badgeClass = isHigh ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700';
+                        const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(entry.lat)},${encodeURIComponent(entry.lng)}`;
+
+                        return `
+                            <tr class="hover:bg-slate-50/70">
+                                <td class="px-4 py-3 font-semibold text-slate-500">#${idx + 1}</td>
+                                <td class="px-4 py-3">
+                                    <div class="font-semibold text-slate-900">${escapeHtml(item.driver)}</div>
+                                    <div class="mt-0.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">${escapeHtml(item.violation_type)}</span></div>
+                                </td>
+                                <td class="px-4 py-3 text-slate-600">
+                                    <div class="font-medium text-slate-800">${escapeHtml(item.speed)} km/h</div>
+                                    <div class="text-[11px] text-slate-400">${escapeHtml(item.recorded_at)}</div>
+                                </td>
+                                <td class="px-4 py-3 font-mono text-[11px]">
+                                    <a href="${mapsUrl}" target="_blank" class="text-[#465FFF] hover:underline">
+                                        ${entry.lat.toFixed(5)}, ${entry.lng.toFixed(5)}
+                                    </a>
+                                </td>
+                                <td class="px-4 py-3 text-right whitespace-nowrap">
+                                    <button type="button" onclick="window.focusFlaggedPoint(${idx})"
+                                        class="px-3 py-1.5 rounded-lg bg-[#ECF3FF] hover:bg-blue-100 text-[#465FFF] font-semibold transition">
+                                        Locate on Map
+                                    </button>
+                                </td>
+                            </tr>
+                        `;
+                    }).join('');
+                }
+
+                modal.classList.remove('hidden');
+            };
+
+            window.closeFlaggedPointsModal = function () {
+                document.getElementById('flaggedPointsModal')?.classList.add('hidden');
+            };
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    window.closeFlaggedPointsModal();
+                }
+            });
         })();
     </script>
 
