@@ -117,6 +117,7 @@ class DashboardController extends Controller
         return view('dashboard', compact(
             'logs',
             'heatmapData',
+            'heatmapMarkers',
             'totalViolations',
             'totalDrivers',
             'todayViolations',
@@ -128,6 +129,19 @@ class DashboardController extends Controller
             'activeSessions',
             'canManageSessions'
         ));
+    }
+
+    public function destroyViolation(ViolationLog $violation)
+    {
+        try {
+            $violation->delete();
+
+            return back()->with('success', 'Violation log deleted successfully.');
+        } catch (\Throwable $e) {
+            report($e);
+
+            return back()->with('error', 'Unable to delete violation log.');
+        }
     }
 
     public function destroySession(Request $request, string $sessionId)
