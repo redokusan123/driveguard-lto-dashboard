@@ -603,214 +603,222 @@
     </div>
 
   <!-- Leaflet Heatmap & Risk Markers Script -->
-    <script>
-        (function () {
-            const defaultCenter = [6.9534, 126.2167];
-            let map = null;
-            const leafletMarkers = [];
+   <script>
+    (function () {
+        const defaultCenter = [6.9534, 126.2167];
+        let map = null;
+        const leafletMarkers = [];
 
-            function escapeHtml(str) {
-                return String(str ?? '')
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#039;');
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        window.closeFlaggedPointsModal = function () {
+            const modal = document.getElementById('flaggedPointsModal');
+            if (modal) {
+                modal.classList.add('hidden');
+            }
+        };
+
+        window.focusFlaggedPoint = function (index) {
+            const entry = leafletMarkers[index];
+            if (!entry) return;
+            window.closeFlaggedPointsModal();
+            const mapEl = document.getElementById('map');
+            if (mapEl) {
+                mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+            if (map) {
+                map.setView([entry.lat, entry.lng], 15, { animate: true });
+                setTimeout(() => {
+                    if (entry.marker) entry.marker.openPopup();
+                }, 300);
+            }
+        };
+
+        window.openFlaggedPointsModal = function () {
+            const modal = document.getElementById('flaggedPointsModal');
+            const title = document.getElementById('flaggedPointsModalTitle');
+            const tbody = document.getElementById('flaggedPointsModalBody');
+            if (!modal || !tbody) return;
+
+            if (title) {
+                title.textContent = `Flagged GPS Violation Points (${leafletMarkers.length})`;
             }
 
-            window.closeFlaggedPointsModal = function () {
-                const modal = document.getElementById('flaggedPointsModal');
-                if (modal) {
-                    modal.classList.add('hidden');
-                }
-            };
+            if (!leafletMarkers.length) {
+                tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No valid GPS violation points plotted yet.</td></tr>';
+            } else {
+                tbody.innerHTML = leafletMarkers.map((entry, idx) => {
+                    const item = entry.item || {};
+                    const isHigh = item.severity === 'high';
+                    const badgeClass = isHigh ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700';
+                    const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(entry.lat)},${encodeURIComponent(entry.lng)}`;
 
-            window.focusFlaggedPoint = function (index) {
-                const entry = leafletMarkers[index];
-                if (!entry) return;
+                    return `
+                        <tr class="hover:bg-slate-50/70">
+                            <td class="px-4 py-3 font-semibold text-slate-500">#${idx + 1}</td>
+                            <td class="px-4 py-3">
+                                <div class="font-semibold text-slate-900">${escapeHtml(item.driver || 'Flagged Driver')}</div>
+                                <div class="mt-0.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">${escapeHtml(item.violation_type || 'Drowsiness Alert')}</span></div>
+                            </td>
+                            <td class="px-4 py-3 text-slate-600">
+                                <div class="font-medium text-slate-800">${escapeHtml(item.speed ?? '0.0')} km/h</div>
+                                <div class="text-[11px] text-slate-400">${escapeHtml(item.recorded_at || 'Synced Telemetry')}</div>
+                            </td>
+                            <td class="px-4 py-3 font-mono text-[11px]">
+                                <a href="${mapsUrl}" target="_blank" class="text-[#465FFF] hover:underline">
+                                    ${entry.lat.toFixed(5)}, ${entry.lng.toFixed(5)}
+                                </a>
+                            </td>
+                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                <button type="button" onclick="window.focusFlaggedPoint(${idx})"
+                                    class="px-3 py-1.5 rounded-lg bg-[#ECF3FF] hover:bg-blue-100 text-[#465FFF] font-semibold transition">
+                                    Locate on Map
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            }
+
+            modal.classList.remove('hidden');
+        };
+
+        document.addEventListener('keydown', function (e) {
+            if (e.key === 'Escape') {
                 window.closeFlaggedPointsModal();
-                const mapEl = document.getElementById('map');
-                if (mapEl) {
-                    mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
-                if (map) {
-                    map.setView([entry.lat, entry.lng], 15, { animate: true });
-                    setTimeout(() => {
-                        if (entry.marker) entry.marker.openPopup();
-                    }, 300);
-                }
-            };
-
-            window.openFlaggedPointsModal = function () {
-                const modal = document.getElementById('flaggedPointsModal');
-                const title = document.getElementById('flaggedPointsModalTitle');
-                const tbody = document.getElementById('flaggedPointsModalBody');
-                if (!modal || !tbody) return;
-
-                if (title) {
-                    title.textContent = `Flagged GPS Violation Points (${leafletMarkers.length})`;
-                }
-
-                if (!leafletMarkers.length) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No valid GPS violation points plotted yet.</td></tr>';
-                } else {
-                    tbody.innerHTML = leafletMarkers.map((entry, idx) => {
-                        const item = entry.item || {};
-                        const isHigh = item.severity === 'high';
-                        const badgeClass = isHigh ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700';
-                        const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(entry.lat)},${encodeURIComponent(entry.lng)}`;
-
-                        return `
-                            <tr class="hover:bg-slate-50/70">
-                                <td class="px-4 py-3 font-semibold text-slate-500">#${idx + 1}</td>
-                                <td class="px-4 py-3">
-                                    <div class="font-semibold text-slate-900">${escapeHtml(item.driver || 'Unknown Driver')}</div>
-                                    <div class="mt-0.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">${escapeHtml(item.violation_type || 'Drowsiness Alert')}</span></div>
-                                </td>
-                                <td class="px-4 py-3 text-slate-600">
-                                    <div class="font-medium text-slate-800">${escapeHtml(item.speed ?? '0.0')} km/h</div>
-                                    <div class="text-[11px] text-slate-400">${escapeHtml(item.recorded_at || 'N/A')}</div>
-                                </td>
-                                <td class="px-4 py-3 font-mono text-[11px]">
-                                    <a href="${mapsUrl}" target="_blank" class="text-[#465FFF] hover:underline">
-                                        ${entry.lat.toFixed(5)}, ${entry.lng.toFixed(5)}
-                                    </a>
-                                </td>
-                                <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <button type="button" onclick="window.focusFlaggedPoint(${idx})"
-                                        class="px-3 py-1.5 rounded-lg bg-[#ECF3FF] hover:bg-blue-100 text-[#465FFF] font-semibold transition">
-                                        Locate on Map
-                                    </button>
-                                </td>
-                            </tr>
-                        `;
-                    }).join('');
-                }
-
-                modal.classList.remove('hidden');
-            };
-
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') {
-                    window.closeFlaggedPointsModal();
-                }
-            });
-
-            try {
-                if (typeof L === 'undefined' || !document.getElementById('map')) return;
-
-                map = L.map('map').setView(defaultCenter, 10);
-
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap contributors',
-                    maxZoom: 18,
-                }).addTo(map);
-
-                const heatData = @json($heatmapData ?? []);
-                const markersData = @json($heatmapMarkers ?? []);
-
-                if (Array.isArray(heatData) && heatData.length > 0 && typeof L.heatLayer === 'function') {
-                    const boostedHeat = heatData.map(pt => [pt[0], pt[1], Math.min(1.0, (pt[2] || 1) * 1.25)]);
-                    L.heatLayer(boostedHeat, {
-                        radius: 34,
-                        blur: 22,
-                        maxZoom: 17,
-                        minOpacity: 0.45,
-                        gradient: {
-                            0.2: '#38BDF8',
-                            0.45: '#FACC15',
-                            0.7: '#F97316',
-                            1.0: '#DC2626'
-                        }
-                    }).addTo(map);
-                }
-
-                const bounds = [];
-
-                if (Array.isArray(markersData) && markersData.length > 0) {
-                    markersData.forEach((item) => {
-                        const lat = Number(item.lat);
-                        const lng = Number(item.lng);
-                        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-
-                        bounds.push([lat, lng]);
-
-                        const isHigh = item.severity === 'high';
-                        const mainColor = isHigh ? '#DC2626' : '#D97706';
-                        const fillColor = isHigh ? '#EF4444' : '#F59E0B';
-
-                        L.circle([lat, lng], {
-                            radius: isHigh ? 650 : 450,
-                            color: mainColor,
-                            weight: 1.5,
-                            opacity: 0.85,
-                            fillColor: fillColor,
-                            fillOpacity: 0.16,
-                        }).addTo(map);
-
-                        const marker = L.circleMarker([lat, lng], {
-                            radius: isHigh ? 9 : 7,
-                            color: '#FFFFFF',
-                            weight: 2.5,
-                            opacity: 1,
-                            fillColor: mainColor,
-                            fillOpacity: 0.95,
-                        }).addTo(map);
-
-                        const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
-                        const badgeBg = isHigh ? 'background:#FEE2E2;color:#B91C1C;' : 'background:#FEF3C7;color:#B45309;';
-
-                        marker.bindPopup(`
-                            <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
-                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                                    <strong style="color:#0F172A;font-size:13px;">${escapeHtml(item.violation_type)}</strong>
-                                    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${badgeBg}">
-                                        ${isHigh ? 'HIGH RISK' : 'ALERT'}
-                                    </span>
-                                </div>
-                                <div style="color:#334155;"><strong>Driver:</strong> ${escapeHtml(item.driver)}</div>
-                                <div style="color:#475569;"><strong>License:</strong> ${escapeHtml(item.license)} • <strong>Plate:</strong> ${escapeHtml(item.plate)}</div>
-                                <div style="color:#475569;"><strong>Speed:</strong> ${escapeHtml(item.speed)} km/h</div>
-                                <div style="color:#64748B;font-size:11px;margin-top:4px;">${escapeHtml(item.recorded_at)}</div>
-                                <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;">
-                                    <a href="${mapsUrl}" target="_blank" style="color:#465FFF;font-weight:600;text-decoration:none;">
-                                        Open in Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)}) →
-                                    </a>
-                                </div>
-                            </div>
-                        `);
-
-                        leafletMarkers.push({ marker, lat, lng, item });
-                    });
-
-                    if (bounds.length === 1) {
-                        map.setView(bounds[0], 13);
-                    } else if (bounds.length > 1) {
-                        map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
-                    }
-
-                    const jumpContainer = document.getElementById('hotspotJumpButtons');
-                    if (jumpContainer && leafletMarkers.length > 0) {
-                        jumpContainer.innerHTML = '';
-                        leafletMarkers.slice(0, 3).forEach((entry, i) => {
-                            const btn = document.createElement('button');
-                            btn.type = 'button';
-                            btn.className = 'px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold transition';
-                            btn.textContent = `Spot #${i + 1}`;
-                            btn.title = `${entry.item.violation_type} — ${entry.item.driver} (${entry.item.recorded_at})`;
-                            btn.addEventListener('click', () => {
-                                map.setView([entry.lat, entry.lng], 14, { animate: true });
-                                entry.marker.openPopup();
-                            });
-                            jumpContainer.appendChild(btn);
-                        });
-                    }
-                }
-            } catch (err) {
-                console.error('Leaflet map error:', err);
             }
-        })();
-    </script>
+        });
+
+        try {
+            if (typeof L === 'undefined' || !document.getElementById('map')) return;
+
+            map = L.map('map').setView(defaultCenter, 10);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap contributors',
+                maxZoom: 18,
+            }).addTo(map);
+
+            let markersData = @json($heatmapMarkers ?? []);
+            const rawHeatData = @json($heatmapData ?? []);
+
+            if ((!Array.isArray(markersData) || markersData.length === 0) && Array.isArray(rawHeatData) && rawHeatData.length > 0) {
+                markersData = rawHeatData
+                    .filter(pt => Array.isArray(pt) && pt.length >= 2)
+                    .map((pt, i) => ({
+                        id: i + 1,
+                        lat: Number(pt[0]),
+                        lng: Number(pt[1]),
+                        driver: 'Synced PUV Log',
+                        license: 'N/A',
+                        plate: 'N/A',
+                        violation_type: 'Drowsiness Alert',
+                        speed: '0.0',
+                        recorded_at: 'Synced Log',
+                        severity: 'high',
+                    }));
+            }
+
+            const bounds = [];
+
+            if (Array.isArray(markersData) && markersData.length > 0) {
+                markersData.forEach((item) => {
+                    const lat = Number(item.lat);
+                    const lng = Number(item.lng);
+                    if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+                    bounds.push([lat, lng]);
+
+                    const isHigh = item.severity === 'high';
+                    const mainColor = isHigh ? '#DC2626' : '#D97706';
+                    const fillColor = isHigh ? '#EF4444' : '#F59E0B';
+
+                    L.circle([lat, lng], {
+                        radius: isHigh ? 1400 : 1000,
+                        stroke: false,
+                        fillColor: fillColor,
+                        fillOpacity: 0.14,
+                    }).addTo(map);
+
+                    L.circle([lat, lng], {
+                        radius: isHigh ? 650 : 450,
+                        color: mainColor,
+                        weight: 1.5,
+                        opacity: 0.85,
+                        fillColor: fillColor,
+                        fillOpacity: 0.22,
+                    }).addTo(map);
+
+                    const marker = L.circleMarker([lat, lng], {
+                        radius: isHigh ? 9 : 7,
+                        color: '#FFFFFF',
+                        weight: 2.5,
+                        opacity: 1,
+                        fillColor: mainColor,
+                        fillOpacity: 0.95,
+                    }).addTo(map);
+
+                    const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
+                    const badgeBg = isHigh ? 'background:#FEE2E2;color:#B91C1C;' : 'background:#FEF3C7;color:#B45309;';
+
+                    marker.bindPopup(`
+                        <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
+                            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                                <strong style="color:#0F172A;font-size:13px;">${escapeHtml(item.violation_type)}</strong>
+                                <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${badgeBg}">
+                                    ${isHigh ? 'HIGH RISK' : 'ALERT'}
+                                </span>
+                            </div>
+                            <div style="color:#334155;"><strong>Driver:</strong> ${escapeHtml(item.driver)}</div>
+                            <div style="color:#475569;"><strong>License:</strong> ${escapeHtml(item.license)} • <strong>Plate:</strong> ${escapeHtml(item.plate)}</div>
+                            <div style="color:#475569;"><strong>Speed:</strong> ${escapeHtml(item.speed)} km/h</div>
+                            <div style="color:#64748B;font-size:11px;margin-top:4px;">${escapeHtml(item.recorded_at)}</div>
+                            <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;">
+                                <a href="${mapsUrl}" target="_blank" style="color:#465FFF;font-weight:600;text-decoration:none;">
+                                    Open in Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)}) →
+                                </a>
+                            </div>
+                        </div>
+                    `);
+
+                    leafletMarkers.push({ marker, lat, lng, item });
+                });
+
+                if (bounds.length === 1) {
+                    map.setView(bounds[0], 13);
+                } else if (bounds.length > 1) {
+                    map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
+                }
+
+                const jumpContainer = document.getElementById('hotspotJumpButtons');
+                if (jumpContainer && leafletMarkers.length > 0) {
+                    jumpContainer.innerHTML = '';
+                    leafletMarkers.slice(0, 3).forEach((entry, i) => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold transition';
+                        btn.textContent = `Spot #${i + 1}`;
+                        btn.title = `${entry.item.violation_type} — ${entry.item.driver} (${entry.item.recorded_at})`;
+                        btn.addEventListener('click', () => {
+                            map.setView([entry.lat, entry.lng], 14, { animate: true });
+                            entry.marker.openPopup();
+                        });
+                        jumpContainer.appendChild(btn);
+                    });
+                }
+            }
+        } catch (err) {
+            console.error('Leaflet map error:', err);
+        }
+    })();
+</script>
 
     <!-- Chart.js Donut Script -->
     <script>
