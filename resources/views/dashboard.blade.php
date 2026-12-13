@@ -918,6 +918,7 @@
                     }
 
                     const bounds = [];
+                    const zoneCircles = [];
 
                     if (Array.isArray(markersData) && markersData.length > 0) {
                         markersData.forEach((item) => {
@@ -932,21 +933,25 @@
                             const mainColor = style.mainColor;
                             const fillColor = style.fillColor;
 
-                            L.circle([lat, lng], {
-                                radius: isHigh ? 1400 : 1000,
+                            const outerZone = L.circleMarker([lat, lng], {
+                                radius: isHigh ? 22 : 16,
                                 stroke: false,
                                 fillColor: fillColor,
-                                fillOpacity: 0.14,
+                                fillOpacity: 0.08,
+                                interactive: false,
                             }).addTo(map);
 
-                            L.circle([lat, lng], {
-                                radius: isHigh ? 650 : 450,
+                            const innerZone = L.circleMarker([lat, lng], {
+                                radius: isHigh ? 13 : 10,
                                 color: mainColor,
-                                weight: 1.5,
-                                opacity: 0.85,
+                                weight: 1,
+                                opacity: 0.35,
                                 fillColor: fillColor,
-                                fillOpacity: 0.22,
+                                fillOpacity: 0.12,
+                                interactive: false,
                             }).addTo(map);
+
+                            zoneCircles.push({ outer: outerZone, inner: innerZone, isHigh });
 
                             const marker = L.circleMarker([lat, lng], {
                                 radius: isHigh ? 9 : 7,
@@ -1005,6 +1010,22 @@
                             });
                         }
                     }
+
+                    function updateZoneSizes() {
+                        const zoom = map.getZoom();
+                        const scale = zoom >= 15 ? 0.45 : zoom >= 13 ? 0.65 : zoom >= 11 ? 0.85 : 1;
+                        const opacityScale = zoom >= 15 ? 0.5 : 1;
+
+                        zoneCircles.forEach((z) => {
+                            z.outer.setRadius((z.isHigh ? 22 : 16) * scale);
+                            z.outer.setStyle({ fillOpacity: 0.08 * opacityScale });
+                            z.inner.setRadius((z.isHigh ? 13 : 10) * scale);
+                            z.inner.setStyle({ fillOpacity: 0.12 * opacityScale, opacity: 0.35 * opacityScale });
+                        });
+                    }
+
+                    map.on('zoomend', updateZoneSizes);
+                    updateZoneSizes();
 
                     setTimeout(() => {
                         if (map) map.invalidateSize();
