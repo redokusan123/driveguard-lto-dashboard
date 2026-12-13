@@ -263,11 +263,15 @@
                             <div class="flex flex-wrap items-center gap-3 text-slate-600">
                                 <span class="inline-flex items-center gap-1.5 font-medium">
                                     <span class="w-3 h-3 rounded-full bg-red-600 border-2 border-white shadow-xs"></span>
-                                    High-Risk / Microsleep & Unresponsive
+                                    High-Risk / Tamper
                                 </span>
                                 <span class="inline-flex items-center gap-1.5 font-medium">
                                     <span class="w-3 h-3 rounded-full bg-amber-500 border-2 border-white shadow-xs"></span>
-                                    Other Fatigue Alert
+                                    Warning / Unmonitored
+                                </span>
+                                <span class="inline-flex items-center gap-1.5 font-medium">
+                                    <span class="w-3 h-3 rounded-full bg-blue-600 border-2 border-white shadow-xs"></span>
+                                    Shift Ended / Logout
                                 </span>
                                 <span class="inline-flex items-center gap-1.5 font-medium">
                                     <span class="w-3 h-3 rounded-full bg-red-500/25 border border-red-500"></span>
@@ -351,13 +355,21 @@
                             </thead>
                             <tbody class="divide-y divide-slate-100 bg-white">
                                 @forelse($logs as $log)
+                                    @php
+                                        $badgeStyle = match($log->violation_type) {
+                                            'Unmonitored Driving Attempt' => 'bg-amber-100 text-amber-800 border border-amber-300',
+                                            'Shift Ended / Driver Logged Out' => 'bg-blue-100 text-blue-800 border border-blue-300',
+                                            'Monitoring Interrupted' => 'bg-red-600 text-white font-bold shadow-xs',
+                                            default => 'bg-red-50 text-red-600',
+                                        };
+                                    @endphp
                                     <tr class="hover:bg-slate-50/70 transition">
                                         <td class="px-6 py-4 whitespace-nowrap">
                                             <div class="text-sm font-semibold text-slate-900">{{ $log->driver->name ?? 'Unknown Driver' }}</div>
                                             <div class="text-xs text-slate-400">{{ $log->driver->license_number ?? 'ID #' . $log->driver_id }}</div>
                                         </td>
                                         <td class="px-6 py-4 whitespace-nowrap">
-                                            <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-red-50 text-red-600">
+                                            <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full {{ $badgeStyle }}">
                                                 {{ $log->violation_type }}
                                             </span>
                                         </td>
@@ -709,11 +721,54 @@
 
             function escapeHtml(str) {
                 return String(str ?? '')
-                    .replace(/&/g, '&amp;')
-                    .replace(/</g, '&lt;')
-                    .replace(/>/g, '&gt;')
-                    .replace(/"/g, '&quot;')
-                    .replace(/'/g, '&#039;');
+                    .replace(/&/g, '&')
+                    .replace(/</g, '<')
+                    .replace(/>/g, '>')
+                    .replace(/"/g, '"')
+                    .replace(/'/g, ''');
+            }
+
+            // Unified color-coding for table modal, map pins, and popups
+            function getViolationStyle(type, severity) {
+                if (type === 'Unmonitored Driving Attempt') {
+                    return {
+                        modalBadge: 'bg-amber-100 text-amber-800 border border-amber-300',
+                        popupBadge: 'background:#FEF3C7;color:#92400E;',
+                        popupLabel: 'WARNING',
+                        mainColor: '#D97706',
+                        fillColor: '#F59E0B',
+                        isHigh: false
+                    };
+                }
+                if (type === 'Shift Ended / Driver Logged Out') {
+                    return {
+                        modalBadge: 'bg-blue-100 text-blue-800 border border-blue-300',
+                        popupBadge: 'background:#DBEAFE;color:#1E40AF;',
+                        popupLabel: 'INFO',
+                        mainColor: '#2563EB',
+                        fillColor: '#3B82F6',
+                        isHigh: false
+                    };
+                }
+                if (type === 'Monitoring Interrupted') {
+                    return {
+                        modalBadge: 'bg-red-600 text-white font-bold',
+                        popupBadge: 'background:#DC2626;color:#FFFFFF;',
+                        popupLabel: 'TAMPER ALERT',
+                        mainColor: '#B91C1C',
+                        fillColor: '#DC2626',
+                        isHigh: true
+                    };
+                }
+                const isHigh = severity === 'high';
+                return {
+                    modalBadge: isHigh ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
+                    popupBadge: isHigh ? 'background:#FEE2E2;color:#B91C1C;' : 'background:#FEF3C7;color:#B45309;',
+                    popupLabel: isHigh ? 'HIGH RISK' : 'ALERT',
+                    mainColor: isHigh ? '#DC2626' : '#D97706',
+                    fillColor: isHigh ? '#EF4444' : '#F59E0B',
+                    isHigh: isHigh
+                };
             }
 
             window.closeFlaggedPointsModal = function () {
@@ -754,8 +809,7 @@
                 } else {
                     tbody.innerHTML = leafletMarkers.map((entry, idx) => {
                         const item = entry.item || {};
-                        const isHigh = item.severity === 'high';
-                        const badgeClass = isHigh ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700';
+                        const style = getViolationStyle(item.violation_type, item.severity);
                         const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(entry.lat)},${encodeURIComponent(entry.lng)}`;
 
                         return `
@@ -763,7 +817,7 @@
                                 <td class="px-4 py-3 font-semibold text-slate-500">#${idx + 1}</td>
                                 <td class="px-4 py-3">
                                     <div class="font-semibold text-slate-900">${escapeHtml(item.driver || 'Flagged Driver')}</div>
-                                    <div class="mt-0.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${badgeClass}">${escapeHtml(item.violation_type || 'Drowsiness Alert')}</span></div>
+                                    <div class="mt-0.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${style.modalBadge}">${escapeHtml(item.violation_type || 'Drowsiness Alert')}</span></div>
                                 </td>
                                 <td class="px-4 py-3 text-slate-600">
                                     <div class="font-medium text-slate-800">${escapeHtml(item.speed ?? '0.0')} km/h</div>
@@ -837,7 +891,7 @@
                 map = L.map('map').setView(defaultCenter, 10);
 
                 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '&copy; OpenStreetMap contributors',
+                    attribution: '© OpenStreetMap contributors',
                     maxZoom: 18,
                 }).addTo(map);
 
@@ -871,9 +925,10 @@
 
                         bounds.push([lat, lng]);
 
-                        const isHigh = item.severity === 'high';
-                        const mainColor = isHigh ? '#DC2626' : '#D97706';
-                        const fillColor = isHigh ? '#EF4444' : '#F59E0B';
+                        const style = getViolationStyle(item.violation_type, item.severity);
+                        const isHigh = style.isHigh;
+                        const mainColor = style.mainColor;
+                        const fillColor = style.fillColor;
 
                         L.circle([lat, lng], {
                             radius: isHigh ? 1400 : 1000,
@@ -901,14 +956,13 @@
                         }).addTo(map);
 
                         const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
-                        const badgeBg = isHigh ? 'background:#FEE2E2;color:#B91C1C;' : 'background:#FEF3C7;color:#B45309;';
 
                         marker.bindPopup(`
                             <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
                                 <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                                     <strong style="color:#0F172A;font-size:13px;">${escapeHtml(item.violation_type)}</strong>
-                                    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${badgeBg}">
-                                        ${isHigh ? 'HIGH RISK' : 'ALERT'}
+                                    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${style.popupBadge}">
+                                        ${style.popupLabel}
                                     </span>
                                 </div>
                                 <div style="color:#334155;"><strong>Driver:</strong> ${escapeHtml(item.driver)}</div>
