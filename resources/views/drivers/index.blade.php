@@ -683,5 +683,26 @@
             });
         });
     </script>
+    <!-- Preserve Scroll Position After Refresh / Form Submit -->
+    <script>
+        (function () {
+            const scrollKey = 'driveguard_scroll_' + window.location.pathname;
+
+            window.addEventListener('beforeunload', function () {
+                sessionStorage.setItem(scrollKey, String(window.scrollY));
+            });
+
+            const savedScroll = sessionStorage.getItem(scrollKey);
+            if (savedScroll !== null) {
+                if ('scrollRestoration' in history) {
+                    history.scrollRestoration = 'manual';
+                }
+                window.addEventListener('load', function () {
+                    window.scrollTo(0, parseInt(savedScroll, 10) || 0);
+                    sessionStorage.removeItem(scrollKey);
+                });
+            }
+        })();
+    </script>
 </body>
 </html>
