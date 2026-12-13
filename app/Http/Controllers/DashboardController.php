@@ -50,8 +50,10 @@ class DashboardController extends Controller
         $heatmapMarkers = $heatmapLogs->map(function ($log) {
             $lat = (float) $log->gps_latitude;
             $lng = (float) $log->gps_longitude;
-            $isCritical = str_contains(strtolower((string) $log->violation_type), 'microsleep')
-                || str_contains(strtolower((string) $log->violation_type), 'unresponsive');
+            $typeLower = strtolower((string) $log->violation_type);
+            $isCritical = str_contains($typeLower, 'microsleep')
+                || str_contains($typeLower, 'unresponsive')
+                || str_contains($typeLower, 'warnings: 3/3');
 
             return [
                 'id'             => $log->id,
@@ -69,10 +71,21 @@ class DashboardController extends Controller
             ];
         })->values()->toArray();
 
-        // 3. Violation Breakdown for Donut Chart
+        // 3. Violation Breakdown for Donut Chart (Fixed Legend Order)
         $violationBreakdown = ViolationLog::select('violation_type', DB::raw('count(*) as total'))
+            ->where('violation_type', '!=', 'Monitoring Interrupted (Warnings: 5/3)')
             ->groupBy('violation_type')
-            ->orderByDesc('total')
+            ->orderByRaw("CASE violation_type
+                WHEN 'Microsleep' THEN 1
+                WHEN 'Unresponsive/Nodding' THEN 2
+                WHEN 'Monitoring Interrupted (App Force-Closed)' THEN 3
+                WHEN 'Monitoring Interrupted (Warnings: 1/3)' THEN 4
+                WHEN 'Monitoring Interrupted (Warnings: 2/3)' THEN 5
+                WHEN 'Monitoring Interrupted (Warnings: 3/3)' THEN 6
+                WHEN 'Unmonitored Driving Attempt' THEN 7
+                WHEN 'Shift Ended / Driver Logged Out' THEN 8
+                ELSE 9
+            END ASC")
             ->get();
 
         // 4. Paginated & Searchable Table Logs
