@@ -8,9 +8,9 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     
-    <!-- Leaflet.js -->
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <!-- Leaflet.js (Cloudflare CDN) -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 
     <!-- Chart.js for Donut Chart -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -282,7 +282,7 @@
                             <div class="flex items-center gap-1.5" id="hotspotJumpButtons"></div>
                         </div>
 
-                        <div id="map" class="w-full rounded-xl border border-slate-200 flex-1" style="min-height: 380px; z-index: 1;"></div>
+                        <div id="map" class="w-full rounded-xl border border-slate-200" style="height: 400px; z-index: 1;"></div>
                     </div>
 
                     <!-- Violation Breakdown Donut Chart Card -->
@@ -728,7 +728,6 @@
                     .replace(/'/g, ''');
             }
 
-            // Unified color-coding for table modal, map pins, and popups
             function getViolationStyle(type, severity) {
                 if (type === 'Unmonitored Driving Attempt') {
                     return {
@@ -883,129 +882,133 @@
                         }
                     });
                 }
-            });
 
-            try {
-                if (typeof L === 'undefined' || !document.getElementById('map')) return;
+                try {
+                    if (typeof L === 'undefined' || !document.getElementById('map')) return;
 
-                map = L.map('map').setView(defaultCenter, 10);
+                    map = L.map('map').setView(defaultCenter, 10);
 
-                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    attribution: '© OpenStreetMap contributors',
-                    maxZoom: 18,
-                }).addTo(map);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        attribution: '© OpenStreetMap contributors',
+                        maxZoom: 18,
+                    }).addTo(map);
 
-                let markersData = @json($heatmapMarkers ?? []);
-                const rawHeatData = @json($heatmapData ?? []);
+                    let markersData = @json($heatmapMarkers ?? []);
+                    const rawHeatData = @json($heatmapData ?? []);
 
-                if ((!Array.isArray(markersData) || markersData.length === 0) && Array.isArray(rawHeatData) && rawHeatData.length > 0) {
-                    markersData = rawHeatData
-                        .filter(pt => Array.isArray(pt) && pt.length >= 2)
-                        .map((pt, i) => ({
-                            id: i + 1,
-                            lat: Number(pt[0]),
-                            lng: Number(pt[1]),
-                            driver: 'Synced PUV Log',
-                            license: 'N/A',
-                            plate: 'N/A',
-                            violation_type: 'Drowsiness Alert',
-                            speed: '0.0',
-                            recorded_at: 'Synced Log',
-                            severity: 'high',
-                        }));
-                }
-
-                const bounds = [];
-
-                if (Array.isArray(markersData) && markersData.length > 0) {
-                    markersData.forEach((item) => {
-                        const lat = Number(item.lat);
-                        const lng = Number(item.lng);
-                        if (Number.isNaN(lat) || Number.isNaN(lng)) return;
-
-                        bounds.push([lat, lng]);
-
-                        const style = getViolationStyle(item.violation_type, item.severity);
-                        const isHigh = style.isHigh;
-                        const mainColor = style.mainColor;
-                        const fillColor = style.fillColor;
-
-                        L.circle([lat, lng], {
-                            radius: isHigh ? 1400 : 1000,
-                            stroke: false,
-                            fillColor: fillColor,
-                            fillOpacity: 0.14,
-                        }).addTo(map);
-
-                        L.circle([lat, lng], {
-                            radius: isHigh ? 650 : 450,
-                            color: mainColor,
-                            weight: 1.5,
-                            opacity: 0.85,
-                            fillColor: fillColor,
-                            fillOpacity: 0.22,
-                        }).addTo(map);
-
-                        const marker = L.circleMarker([lat, lng], {
-                            radius: isHigh ? 9 : 7,
-                            color: '#FFFFFF',
-                            weight: 2.5,
-                            opacity: 1,
-                            fillColor: mainColor,
-                            fillOpacity: 0.95,
-                        }).addTo(map);
-
-                        const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
-
-                        marker.bindPopup(`
-                            <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
-                                <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-                                    <strong style="color:#0F172A;font-size:13px;">${escapeHtml(item.violation_type)}</strong>
-                                    <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${style.popupBadge}">
-                                        ${style.popupLabel}
-                                    </span>
-                                </div>
-                                <div style="color:#334155;"><strong>Driver:</strong> ${escapeHtml(item.driver)}</div>
-                                <div style="color:#475569;"><strong>License:</strong> ${escapeHtml(item.license)} • <strong>Plate:</strong> ${escapeHtml(item.plate)}</div>
-                                <div style="color:#475569;"><strong>Speed:</strong> ${escapeHtml(item.speed)} km/h</div>
-                                <div style="color:#64748B;font-size:11px;margin-top:4px;">${escapeHtml(item.recorded_at)}</div>
-                                <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;">
-                                    <a href="${mapsUrl}" target="_blank" style="color:#465FFF;font-weight:600;text-decoration:none;">
-                                        Open in Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)}) →
-                                    </a>
-                                </div>
-                            </div>
-                        `);
-
-                        leafletMarkers.push({ marker, lat, lng, item });
-                    });
-
-                    if (bounds.length === 1) {
-                        map.setView(bounds[0], 13);
-                    } else if (bounds.length > 1) {
-                        map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
+                    if ((!Array.isArray(markersData) || markersData.length === 0) && Array.isArray(rawHeatData) && rawHeatData.length > 0) {
+                        markersData = rawHeatData
+                            .filter(pt => Array.isArray(pt) && pt.length >= 2)
+                            .map((pt, i) => ({
+                                id: i + 1,
+                                lat: Number(pt[0]),
+                                lng: Number(pt[1]),
+                                driver: 'Synced PUV Log',
+                                license: 'N/A',
+                                plate: 'N/A',
+                                violation_type: 'Drowsiness Alert',
+                                speed: '0.0',
+                                recorded_at: 'Synced Log',
+                                severity: 'high',
+                            }));
                     }
 
-                    const jumpContainer = document.getElementById('hotspotJumpButtons');
-                    if (jumpContainer && leafletMarkers.length > 0) {
-                        jumpContainer.innerHTML = '';
-                        leafletMarkers.slice(0, 3).forEach((entry, i) => {
-                            const btn = document.createElement('button');
-                            btn.type = 'button';
-                            btn.className = 'px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold transition';
-                            btn.textContent = `Spot #${i + 1}`;
-                            btn.title = `${entry.item.violation_type} — ${entry.item.driver} (${entry.item.recorded_at})`;
-                            btn.addEventListener('click', () => {
-                                map.setView([entry.lat, entry.lng], 14, { animate: true });
-                                entry.marker.openPopup();
-                            });
-                            jumpContainer.appendChild(btn);
+                    const bounds = [];
+
+                    if (Array.isArray(markersData) && markersData.length > 0) {
+                        markersData.forEach((item) => {
+                            const lat = Number(item.lat);
+                            const lng = Number(item.lng);
+                            if (Number.isNaN(lat) || Number.isNaN(lng)) return;
+
+                            bounds.push([lat, lng]);
+
+                            const style = getViolationStyle(item.violation_type, item.severity);
+                            const isHigh = style.isHigh;
+                            const mainColor = style.mainColor;
+                            const fillColor = style.fillColor;
+
+                            L.circle([lat, lng], {
+                                radius: isHigh ? 1400 : 1000,
+                                stroke: false,
+                                fillColor: fillColor,
+                                fillOpacity: 0.14,
+                            }).addTo(map);
+
+                            L.circle([lat, lng], {
+                                radius: isHigh ? 650 : 450,
+                                color: mainColor,
+                                weight: 1.5,
+                                opacity: 0.85,
+                                fillColor: fillColor,
+                                fillOpacity: 0.22,
+                            }).addTo(map);
+
+                            const marker = L.circleMarker([lat, lng], {
+                                radius: isHigh ? 9 : 7,
+                                color: '#FFFFFF',
+                                weight: 2.5,
+                                opacity: 1,
+                                fillColor: mainColor,
+                                fillOpacity: 0.95,
+                            }).addTo(map);
+
+                            const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
+
+                            marker.bindPopup(`
+                                <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
+                                    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+                                        <strong style="color:#0F172A;font-size:13px;">${escapeHtml(item.violation_type)}</strong>
+                                        <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${style.popupBadge}">
+                                            ${style.popupLabel}
+                                        </span>
+                                    </div>
+                                    <div style="color:#334155;"><strong>Driver:</strong> ${escapeHtml(item.driver)}</div>
+                                    <div style="color:#475569;"><strong>License:</strong> ${escapeHtml(item.license)} • <strong>Plate:</strong> ${escapeHtml(item.plate)}</div>
+                                    <div style="color:#475569;"><strong>Speed:</strong> ${escapeHtml(item.speed)} km/h</div>
+                                    <div style="color:#64748B;font-size:11px;margin-top:4px;">${escapeHtml(item.recorded_at)}</div>
+                                    <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;">
+                                        <a href="${mapsUrl}" target="_blank" style="color:#465FFF;font-weight:600;text-decoration:none;">
+                                            Open in Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)}) →
+                                        </a>
+                                    </div>
+                                </div>
+                            `);
+
+                            leafletMarkers.push({ marker, lat, lng, item });
                         });
+
+                        if (bounds.length === 1) {
+                            map.setView(bounds[0], 13);
+                        } else if (bounds.length > 1) {
+                            map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
+                        }
+
+                        const jumpContainer = document.getElementById('hotspotJumpButtons');
+                        if (jumpContainer && leafletMarkers.length > 0) {
+                            jumpContainer.innerHTML = '';
+                            leafletMarkers.slice(0, 3).forEach((entry, i) => {
+                                const btn = document.createElement('button');
+                                btn.type = 'button';
+                                btn.className = 'px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-semibold transition';
+                                btn.textContent = `Spot #${i + 1}`;
+                                btn.title = `${entry.item.violation_type} — ${entry.item.driver} (${entry.item.recorded_at})`;
+                                btn.addEventListener('click', () => {
+                                    map.setView([entry.lat, entry.lng], 14, { animate: true });
+                                    entry.marker.openPopup();
+                                });
+                                jumpContainer.appendChild(btn);
+                            });
+                        }
                     }
+
+                    setTimeout(() => {
+                        if (map) map.invalidateSize();
+                    }, 300);
+                } catch (err) {
+                    console.error('Leaflet map error:', err);
                 }
-            } catch (err) {
-                console.error('Leaflet map error:', err);
-            }
+            });
         })();
     </script>
 
