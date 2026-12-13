@@ -342,72 +342,73 @@
                     </div>
 
                     <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-slate-100">
-                            <thead class="bg-[#F9FAFB]">
-                                <tr>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Driver</th>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Violation Type</th>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Speed</th>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Timestamp</th>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">GPS Location</th>
-                                    <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 bg-white">
-                                @forelse($logs as $log)
-                                    @php
-                                        $badgeStyle = match($log->violation_type) {
-                                            'Unmonitored Driving Attempt' => 'bg-amber-100 text-amber-800 border border-amber-300',
-                                            'Shift Ended / Driver Logged Out' => 'bg-blue-100 text-blue-800 border border-blue-300',
-                                            'Monitoring Interrupted' => 'bg-red-600 text-white font-bold shadow-xs',
-                                            default => 'bg-red-50 text-red-600',
-                                        };
-                                    @endphp
-                                    <tr class="hover:bg-slate-50/70 transition">
-                                        <td class="px-6 py-4 whitespace-nowrap">
-                                            <div class="text-sm font-semibold text-slate-900">{{ $log->driver->name ?? 'Unknown Driver' }}</div>
-                                            <div class="text-xs text-slate-400">{{ $log->driver->license_number ?? 'ID #' . $log->driver_id }}</div>
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap">
-                                            <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full {{ $badgeStyle }}">
-                                                {{ $log->violation_type }}
-                                            </span>
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-slate-700">
-                                            {{ number_format($log->speed, 1) }} km/h
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm text-slate-500">
-                                            {{ \Carbon\Carbon::parse($log->recorded_at)->format('M d, Y h:i A') }}
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-sm">
-                                            @if($log->gps_latitude != 0 && $log->gps_longitude != 0)
-                                                <a href="https://maps.google.com/?q={{ $log->gps_latitude }},{{ $log->gps_longitude }}" target="_blank"
-                                                    class="text-[#465FFF] hover:underline font-medium">
-                                                    {{ number_format($log->gps_latitude, 5) }}, {{ number_format($log->gps_longitude, 5) }}
-                                                </a>
-                                            @else
-                                                <span class="text-xs text-slate-400">No GPS Lock</span>
-                                            @endif
-                                        </td>
-                                        <td class="px-6 py-4 whitespace-nowrap text-right">
-                                            <button type="button" title="Delete log"
-                                                onclick="openDeleteViolationModal('{{ route('violations.destroy', $log->id) }}', '{{ addslashes($log->driver->name ?? 'Unknown Driver') }}', '{{ addslashes($log->violation_type) }}', '{{ \Carbon\Carbon::parse($log->recorded_at)->format('M d, Y h:i A') }}')"
-                                                class="text-slate-400 hover:text-red-600 transition p-1 rounded-lg hover:bg-red-50">
-                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                                                </svg>
-                                            </button>
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">
-                                            No telemetry logs found.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+                       <table class="min-w-full divide-y divide-slate-100">
+    <thead class="bg-[#F9FAFB]">
+        <tr>
+            <th class="px-4 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Driver</th>
+            <th class="px-4 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Violation Type</th>
+            <th class="px-4 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Speed</th>
+            <th class="px-4 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Timestamp</th>
+            <th class="px-4 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">GPS Location</th>
+            <th class="px-4 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Actions</th>
+        </tr>
+    </thead>
+    <tbody class="divide-y divide-slate-100 bg-white">
+        @forelse($logs as $log)
+            @php
+                $type = $log->violation_type ?? '';
+                $badgeStyle = match(true) {
+                    str_starts_with($type, 'Unmonitored Driving Attempt') => 'bg-amber-100 text-amber-800 border border-amber-300',
+                    str_starts_with($type, 'Shift Ended / Driver Logged Out') => 'bg-blue-100 text-blue-800 border border-blue-300',
+                    str_starts_with($type, 'Monitoring Interrupted') => 'bg-rose-100 text-rose-800 border border-rose-300',
+                    default => 'bg-red-50 text-red-700 border border-red-200',
+                };
+            @endphp
+            <tr class="hover:bg-slate-50/70 transition">
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                    <div class="text-sm font-semibold text-slate-900">{{ $log->driver->name ?? 'Unknown Driver' }}</div>
+                    <div class="text-xs text-slate-400">{{ $log->driver->license_number ?? 'ID #' . $log->driver_id }}</div>
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                    <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full {{ $badgeStyle }}">
+                        {{ $log->violation_type }}
+                    </span>
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-sm font-medium text-slate-700">
+                    {{ number_format($log->speed, 1) }} km/h
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-sm text-slate-500">
+                    {{ \Carbon\Carbon::parse($log->recorded_at)->format('M d, Y h:i A') }}
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-sm">
+                    @if($log->gps_latitude != 0 && $log->gps_longitude != 0)
+                        <a href="https://maps.google.com/?q={{ $log->gps_latitude }},{{ $log->gps_longitude }}" target="_blank"
+                            class="text-[#465FFF] hover:underline font-medium">
+                            {{ number_format($log->gps_latitude, 5) }}, {{ number_format($log->gps_longitude, 5) }}
+                        </a>
+                    @else
+                        <span class="text-xs text-slate-400">No GPS Lock</span>
+                    @endif
+                </td>
+                <td class="px-4 py-3.5 whitespace-nowrap text-right">
+                    <button type="button" title="Delete log"
+                        onclick="openDeleteViolationModal('{{ route('violations.destroy', $log->id) }}', '{{ addslashes($log->driver->name ?? 'Unknown Driver') }}', '{{ addslashes($log->violation_type) }}', '{{ \Carbon\Carbon::parse($log->recorded_at)->format('M d, Y h:i A') }}')"
+                        class="text-slate-400 hover:text-red-600 transition p-1 rounded-lg hover:bg-red-50">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
+                        </svg>
+                    </button>
+                </td>
+            </tr>
+        @empty
+            <tr>
+                <td colspan="6" class="px-6 py-10 text-center text-sm text-slate-400">
+                    No telemetry logs found.
+                </td>
+            </tr>
+        @endforelse
+    </tbody>
+</table>
                     </div>
 
                     <!-- Pagination -->
@@ -733,36 +734,53 @@
             }
 
             function getViolationStyle(type, severity) {
-                if (type === 'Unmonitored Driving Attempt') {
+                const normalizedType = String(type || '');
+
+                if (normalizedType.startsWith('Unmonitored Driving Attempt')) {
                     return {
                         modalBadge: 'bg-amber-100 text-amber-800 border border-amber-300',
-                        popupBadge: 'background:#FEF3C7;color:#92400E;',
+                        popupBadge: 'background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;',
                         popupLabel: 'WARNING',
                         mainColor: '#D97706',
                         fillColor: '#F59E0B',
                         isHigh: false
                     };
                 }
-                if (type === 'Shift Ended / Driver Logged Out') {
+                if (normalizedType.startsWith('Shift Ended / Driver Logged Out')) {
                     return {
                         modalBadge: 'bg-blue-100 text-blue-800 border border-blue-300',
-                        popupBadge: 'background:#DBEAFE;color:#1E40AF;',
+                        popupBadge: 'background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;',
                         popupLabel: 'INFO',
                         mainColor: '#2563EB',
                         fillColor: '#3B82F6',
                         isHigh: false
                     };
                 }
-                if (type === 'Monitoring Interrupted') {
+                if (normalizedType.startsWith('Monitoring Interrupted')) {
                     return {
-                        modalBadge: 'bg-red-600 text-white font-bold',
-                        popupBadge: 'background:#DC2626;color:#FFFFFF;',
+                        modalBadge: 'bg-rose-100 text-rose-800 border border-rose-300',
+                        popupBadge: 'background:#FFE4E6;color:#9F1239;border:1px solid #FDA4AF;',
                         popupLabel: 'TAMPER ALERT',
-                        mainColor: '#B91C1C',
-                        fillColor: '#DC2626',
+                        mainColor: '#E11D48',
+                        fillColor: '#F43F5E',
                         isHigh: true
                     };
                 }
+
+                const isHigh = severity === 'high';
+                return {
+                    modalBadge: isHigh
+                        ? 'bg-red-50 text-red-700 border border-red-200'
+                        : 'bg-amber-50 text-amber-700 border border-amber-200',
+                    popupBadge: isHigh
+                        ? 'background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;'
+                        : 'background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;',
+                    popupLabel: isHigh ? 'HIGH RISK' : 'ALERT',
+                    mainColor: isHigh ? '#DC2626' : '#D97706',
+                    fillColor: isHigh ? '#EF4444' : '#F59E0B',
+                    isHigh: isHigh
+                };
+            }
                 const isHigh = severity === 'high';
                 return {
                     modalBadge: isHigh ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-700',
