@@ -720,12 +720,16 @@
             const leafletMarkers = [];
 
             function escapeHtml(str) {
-                return String(str ?? '')
-                    .replace(/&/g, '&')
-                    .replace(/</g, '<')
-                    .replace(/>/g, '>')
-                    .replace(/"/g, '"')
-                    .replace(/'/g, ''');
+                const map = {
+                    '&': '&' + 'amp;',
+                    '<': '&' + 'lt;',
+                    '>': '&' + 'gt;',
+                    '"': '&' + 'quot;',
+                    "'": '&' + '#039;'
+                };
+                return String(str ?? '').replace(/[&<>"']/g, function (m) {
+                    return map[m];
+                });
             }
 
             function getViolationStyle(type, severity) {
