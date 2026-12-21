@@ -301,16 +301,58 @@
                     </div>
                 @endif
 
-                <!-- Security Audit Table: Recent Admin Login Activities -->
+                <!-- Security Audit Table: Recent Admin Login Activities (With Date/Status Filter + Pagination + 30-Day Prune) -->
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-900">Admin Login Security Audit</h2>
-                            <p class="text-xs text-slate-500">Recent sign-in attempts, IP addresses, and brute-force lockout monitoring (max 5 failed attempts)</p>
+                    <div class="p-6 border-b border-slate-100 space-y-4">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900">Admin Login Security Audit</h2>
+                                <p class="text-xs text-slate-500">Recent sign-in attempts, IP addresses, and brute-force lockout monitoring (max 5 failed attempts)</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg {{ ($failedLoginCount ?? 0) > 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-emerald-50 text-emerald-700 border border-emerald-200' }}">
+                                {{ $failedLoginCount ?? 0 }} Failed Attempts Logged
+                            </span>
                         </div>
-                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg {{ ($failedLoginCount ?? 0) > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
-                            {{ $failedLoginCount ?? 0 }} Failed Attempts Logged
-                        </span>
+
+                        <!-- Filter Bar + Prune Button -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 bg-[#F9FAFB] border border-slate-200 rounded-xl">
+                            <form method="GET" action="{{ route('security.index') }}" class="flex flex-wrap items-center gap-2">
+                                <select name="audit_range" onchange="this.form.submit()"
+                                    class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                    <option value="all" {{ ($auditRange ?? 'all') === 'all' ? 'selected' : '' }}>All Time</option>
+                                    <option value="today" {{ ($auditRange ?? '') === 'today' ? 'selected' : '' }}>Today</option>
+                                    <option value="yesterday" {{ ($auditRange ?? '') === 'yesterday' ? 'selected' : '' }}>Yesterday</option>
+                                    <option value="week" {{ ($auditRange ?? '') === 'week' ? 'selected' : '' }}>This Week</option>
+                                    <option value="month" {{ ($auditRange ?? '') === 'month' ? 'selected' : '' }}>This Month</option>
+                                </select>
+
+                                <select name="audit_status" onchange="this.form.submit()"
+                                    class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                    <option value="all" {{ ($auditStatus ?? 'all') === 'all' ? 'selected' : '' }}>All Statuses</option>
+                                    <option value="failed" {{ ($auditStatus ?? '') === 'failed' ? 'selected' : '' }}>Failed Attempts Only</option>
+                                    <option value="success" {{ ($auditStatus ?? '') === 'success' ? 'selected' : '' }}>Successful Logins Only</option>
+                                </select>
+
+                                @if(($auditRange ?? 'all') !== 'all' || ($auditStatus ?? 'all') !== 'all')
+                                    <a href="{{ route('security.index') }}"
+                                        class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition">
+                                        Reset
+                                    </a>
+                                @endif
+                            </form>
+
+                            @if($canManageSessions ?? false)
+                                <form method="POST" action="{{ route('security.prune-logs') }}"
+                                    onsubmit="return confirm('Delete all login audit records older than 30 days?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit"
+                                        class="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:text-red-600 bg-white border border-slate-200 hover:border-red-200 hover:bg-red-50 rounded-lg transition">
+                                        Clear Logs Older than 30 Days
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
                     </div>
 
                     <div class="overflow-x-auto">
@@ -332,11 +374,11 @@
                                         </td>
                                         <td class="px-6 py-3.5 whitespace-nowrap">
                                             @if($activity->status === 'success')
-                                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">
+                                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
                                                     Success
                                                 </span>
                                             @else
-                                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-red-50 text-red-600">
+                                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-red-50 text-red-600 border border-red-200">
                                                     Failed
                                                 </span>
                                             @endif
@@ -354,13 +396,19 @@
                                 @empty
                                     <tr>
                                         <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-400">
-                                            No login activity recorded yet.
+                                            No login activity found for the selected filter.
                                         </td>
                                     </tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
+
+                    @if($recentLoginActivities->hasPages())
+                        <div class="px-6 py-4 border-t border-slate-100">
+                            {{ $recentLoginActivities->links() }}
+                        </div>
+                    @endif
                 </div>
 
             </main>

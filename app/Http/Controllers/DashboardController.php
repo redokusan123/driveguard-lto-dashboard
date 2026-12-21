@@ -155,7 +155,30 @@ class DashboardController extends Controller
 
     public function security(Request $request)
     {
-        $recentLoginActivities = LoginActivity::latest()->take(20)->get();
+        $auditRange = $request->input('audit_range', 'all');
+        $auditStatus = $request->input('audit_status', 'all');
+
+        $auditQuery = LoginActivity::query();
+
+        if ($auditRange === 'today') {
+            $auditQuery->whereDate('created_at', today());
+        } elseif ($auditRange === 'yesterday') {
+            $auditQuery->whereDate('created_at', today()->subDay());
+        } elseif ($auditRange === 'week') {
+            $auditQuery->whereBetween('created_at', [
+                now()->startOfWeek()->toDateTimeString(),
+                now()->endOfWeek()->toDateTimeString(),
+            ]);
+        } elseif ($auditRange === 'month') {
+            $auditQuery->whereMonth('created_at', now()->month)
+                ->whereYear('created_at', now()->year);
+        }
+
+        if (in_array($auditStatus, ['success', 'failed'], true)) {
+            $auditQuery->where('status', $auditStatus);
+        }
+
+        $recentLoginActivities = $auditQuery->latest()->paginate(10)->withQueryString();
         $failedLoginCount = LoginActivity::where('status', 'failed')->count();
 
         $canManageSessions = $this->isPrimaryAdmin($request->user());
@@ -192,11 +215,26 @@ class DashboardController extends Controller
         return view('security', compact(
             'recentLoginActivities',
             'failedLoginCount',
+            'auditRange',
+            'auditStatus',
             'activeSessions',
             'canManageSessions',
             'pendingAdminUsers',
             'pendingAdminCount'
         ));
+    }
+
+    public function pruneLoginActivities(Request $request)
+    {
+        if (! $this->isPrimaryAdmin($request->user())) {
+            abort(403, 'Only the primary LTO administrator can prune login audit logs.');
+        }
+
+        $deleted = LoginActivity::where('created_at', '<', now()->subDays(30))->delete();
+
+        return back()->with('success', $deleted > 0
+            ? "Cleared {$deleted} login audit record(s) older than 30 days."
+            : 'No login audit records older than 30 days were found.');
     }
 
     public function suggestions(Request $request)

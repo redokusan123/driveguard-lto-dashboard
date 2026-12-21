@@ -43,6 +43,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     // Dedicated Security & Access Page
     Route::get('/security', [DashboardController::class, 'security'])->name('security.index');
+    Route::delete('/security/prune-logs', [DashboardController::class, 'pruneLoginActivities'])->name('security.prune-logs');
 
     // First Admin Account Approval Controls
     Route::post('/admin-approvals/{user}/approve', [DashboardController::class, 'approveAdmin'])->name('admin-approvals.approve');
