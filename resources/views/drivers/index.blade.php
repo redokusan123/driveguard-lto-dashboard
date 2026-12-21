@@ -13,6 +13,13 @@
 </head>
 <body class="bg-[#F9FAFB] text-slate-800 antialiased">
 
+    @php
+        $primaryAdminId = \App\Models\User::orderBy('id', 'asc')->value('id');
+        $pendingAdminCount = (Auth::id() === (int) $primaryAdminId)
+            ? \App\Models\User::where('approval_status', 'pending')->count()
+            : 0;
+    @endphp
+
     <div class="flex min-h-screen">
 
         <!-- Left White Sidebar (TailAdmin Style) -->
@@ -45,6 +52,18 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" d="M15 19.128a9.38 9.38 0 002.625.372 9.337 9.337 0 004.121-.952 4.125 4.125 0 00-7.533-2.493M15 19.128v-.003c0-1.113-.285-2.16-.786-3.07M15 19.128v.106A12.318 12.318 0 018.624 21c-2.331 0-4.512-.645-6.374-1.766l-.001-.109a6.375 6.375 0 0111.964-3.07M12 6.375a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zm8.25 2.25a2.625 2.625 0 11-5.25 0 2.625 2.625 0 015.25 0z" />
                                 </svg>
                                 Manage Drivers
+                            </a>
+
+                            <a href="{{ route('security.index') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition">
+                                <span class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                                    </svg>
+                                    Security & Access
+                                </span>
+                                @if($pendingAdminCount > 0)
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{{ $pendingAdminCount }}</span>
+                                @endif
                             </a>
                         </nav>
                     </div>
@@ -84,13 +103,19 @@
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                     </svg>
-                    <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search driver name, license, or plate..."
+                    <input type="text" name="search" value="{{ $search ?? '' }}" autocomplete="off"
+                        data-autosuggest="drivers"
+                        placeholder="Search driver name, license, or plate..."
                         class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                    <div class="autosuggest-menu hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden"></div>
                 </form>
 
                 <div class="flex items-center gap-3 ml-auto">
                     <a href="{{ route('dashboard') }}" class="lg:hidden text-xs font-medium text-[#465FFF] bg-[#ECF3FF] px-3 py-1.5 rounded-lg">
                         Dashboard
+                    </a>
+                    <a href="{{ route('security.index') }}" class="lg:hidden text-xs font-medium text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg">
+                        Security
                     </a>
                     <div class="flex items-center gap-3 pl-2">
                         <div class="w-9 h-9 rounded-full bg-slate-900 text-white flex items-center justify-center text-xs font-bold">
@@ -103,7 +128,7 @@
                     </div>
 
                     <!-- Logout Button -->
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form id="logoutForm" method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" title="Logout"
                             class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
@@ -221,9 +246,14 @@
                             <p class="text-xs text-slate-500">Manage LTO license credentials, assigned vehicles, and mobile app passwords</p>
                         </div>
                         <div class="flex items-center gap-2">
-                            <form method="GET" action="{{ route('drivers.index') }}" class="flex items-center gap-2">
-                                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search name, license, plate..."
-                                    class="px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                            <form method="GET" action="{{ route('drivers.index') }}" class="flex items-center gap-2 relative">
+                                <div class="relative">
+                                    <input type="text" name="search" value="{{ $search ?? '' }}" autocomplete="off"
+                                        data-autosuggest="drivers"
+                                        placeholder="Search name, license, plate..."
+                                        class="px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                    <div class="autosuggest-menu hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden min-w-[240px]"></div>
+                                </div>
                                 <button type="submit" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition">
                                     Search
                                 </button>
@@ -504,12 +534,16 @@
 
     <script>
         function escapeHtml(str) {
-            return String(str ?? '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
+            const map = {
+                '&': '&' + 'amp;',
+                '<': '&' + 'lt;',
+                '>': '&' + 'gt;',
+                '"': '&' + 'quot;',
+                "'": '&' + '#039;'
+            };
+            return String(str ?? '').replace(/[&<>"']/g, function (m) {
+                return map[m];
+            });
         }
 
         function formatName(val) {
@@ -637,9 +671,7 @@
 
         document.addEventListener('DOMContentLoaded', function () {
             document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape') {
-                    closeModals();
-                }
+                if (e.key === 'Escape') closeModals();
             });
 
             const deleteForm = document.getElementById('deleteForm');
@@ -654,54 +686,131 @@
             }
 
             document.querySelectorAll('#addModal input[name="name"], #editModal input[name="name"]').forEach(el => {
-                el.addEventListener('input', () => {
-                    el.value = formatName(el.value);
-                });
+                el.addEventListener('input', () => { el.value = formatName(el.value); });
             });
-
             document.querySelectorAll('#addModal input[name="license_number"], #editModal input[name="license_number"]').forEach(el => {
-                el.addEventListener('input', () => {
-                    el.value = formatLicense(el.value);
-                });
+                el.addEventListener('input', () => { el.value = formatLicense(el.value); });
             });
-
             document.querySelectorAll('#addModal input[name="plate_number"], #editModal input[name="plate_number"]').forEach(el => {
-                el.addEventListener('input', () => {
-                    el.value = formatPlate(el.value);
-                });
+                el.addEventListener('input', () => { el.value = formatPlate(el.value); });
             });
-
             document.querySelectorAll('#addModal input[name="contact_number"], #editModal input[name="contact_number"]').forEach(el => {
                 el.addEventListener('focus', () => {
-                    if (!el.value || el.value.length < 2) {
-                        el.value = '09';
-                    }
+                    if (!el.value || el.value.length < 2) el.value = '09';
                 });
-                el.addEventListener('input', () => {
-                    el.value = formatContact(el.value);
-                });
+                el.addEventListener('input', () => { el.value = formatContact(el.value); });
             });
         });
     </script>
+
+    <!-- Live Auto-Suggest Search Script -->
+    <script>
+        (function () {
+            const suggestUrl = "{{ route('dashboard.suggestions') }}";
+
+            function esc(str) {
+                const m = { '&': '&' + 'amp;', '<': '&' + 'lt;', '>': '&' + 'gt;', '"': '&' + 'quot;', "'": '&' + '#039;' };
+                return String(str ?? '').replace(/[&<>"']/g, c => m[c]);
+            }
+
+            document.querySelectorAll('input[data-autosuggest]').forEach((input) => {
+                const scope = input.dataset.autosuggest || 'drivers';
+                const menu = input.parentElement.querySelector('.autosuggest-menu');
+                if (!menu) return;
+
+                let debounceTimer = null;
+
+                input.addEventListener('input', function () {
+                    const q = this.value.trim();
+                    clearTimeout(debounceTimer);
+
+                    if (q.length < 1) {
+                        menu.classList.add('hidden');
+                        menu.innerHTML = '';
+                        return;
+                    }
+
+                    debounceTimer = setTimeout(async () => {
+                        try {
+                            const res = await fetch(`${suggestUrl}?scope=${encodeURIComponent(scope)}&q=${encodeURIComponent(q)}`, {
+                                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                            });
+                            const items = await res.json();
+
+                            if (!Array.isArray(items) || items.length === 0) {
+                                menu.classList.add('hidden');
+                                menu.innerHTML = '';
+                                return;
+                            }
+
+                            menu.innerHTML = items.map((item) => `
+                                <button type="button" data-val="${esc(item.value)}"
+                                    class="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-semibold text-slate-800 truncate">${esc(item.label)}</div>
+                                        <div class="text-[11px] text-slate-400 truncate">${esc(item.sub)}</div>
+                                    </div>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">${esc(item.type)}</span>
+                                </button>
+                            `).join('');
+
+                            menu.querySelectorAll('button[data-val]').forEach((btn) => {
+                                btn.addEventListener('click', () => {
+                                    input.value = btn.dataset.val;
+                                    menu.classList.add('hidden');
+                                    input.closest('form')?.submit();
+                                });
+                            });
+
+                            menu.classList.remove('hidden');
+                        } catch (e) {
+                            menu.classList.add('hidden');
+                        }
+                    }, 180);
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!input.parentElement.contains(e.target)) {
+                        menu.classList.add('hidden');
+                    }
+                });
+            });
+        })();
+    </script>
+
     <!-- Preserve Scroll Position After Refresh / Form Submit -->
     <script>
         (function () {
             const scrollKey = 'driveguard_scroll_' + window.location.pathname;
-
             window.addEventListener('beforeunload', function () {
                 sessionStorage.setItem(scrollKey, String(window.scrollY));
             });
-
             const savedScroll = sessionStorage.getItem(scrollKey);
             if (savedScroll !== null) {
-                if ('scrollRestoration' in history) {
-                    history.scrollRestoration = 'manual';
-                }
+                if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
                 window.addEventListener('load', function () {
                     window.scrollTo(0, parseInt(savedScroll, 10) || 0);
                     sessionStorage.removeItem(scrollKey);
                 });
             }
+        })();
+    </script>
+
+    <!-- Idle Auto-Logout Security (15 Minutes) -->
+    <script>
+        (function () {
+            const IDLE_LIMIT_MS = 15 * 60 * 1000;
+            let idleTimer = null;
+            function resetIdleTimer() {
+                clearTimeout(idleTimer);
+                idleTimer = setTimeout(() => {
+                    document.getElementById('logoutForm')?.submit();
+                }, IDLE_LIMIT_MS);
+            }
+            ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
+                document.addEventListener(evt, resetIdleTimer, { passive: true });
+            });
+            resetIdleTimer();
         })();
     </script>
 </body>

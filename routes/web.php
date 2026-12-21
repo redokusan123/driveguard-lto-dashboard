@@ -35,10 +35,14 @@ Route::post('reset-password-otp', [PasswordOtpController::class, 'resetPassword'
 
 // 4. Protected & Email-Verified LTO Admin Routes
 Route::middleware(['auth', 'verified'])->group(function () {
-    // Telemetry Dashboard & Reports
+    // Telemetry Dashboard, Suggestions & Reports
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
+    Route::get('/dashboard/suggestions', [DashboardController::class, 'suggestions'])->name('dashboard.suggestions');
     Route::get('/dashboard/export-pdf', [DashboardController::class, 'exportPdf'])->name('dashboard.export-pdf');
     Route::delete('/violations/{violation}', [DashboardController::class, 'destroyViolation'])->name('violations.destroy');
+
+    // Dedicated Security & Access Page
+    Route::get('/security', [DashboardController::class, 'security'])->name('security.index');
 
     // First Admin Account Approval Controls
     Route::post('/admin-approvals/{user}/approve', [DashboardController::class, 'approveAdmin'])->name('admin-approvals.approve');

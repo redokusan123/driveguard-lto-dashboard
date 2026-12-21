@@ -129,11 +129,35 @@ class DashboardController extends Controller
             ->paginate(8)
             ->withQueryString();
 
-        // 5. Login Activity Audit Logs
-        $recentLoginActivities = LoginActivity::latest()->take(10)->get();
+        // Sidebar Pending Approvals Badge Count (Primary Admin Only)
+        $canManageSessions = $this->isPrimaryAdmin($request->user());
+        $pendingAdminCount = $canManageSessions
+            ? User::where('approval_status', 'pending')->count()
+            : 0;
+
+        return view('dashboard', compact(
+            'logs',
+            'heatmapData',
+            'heatmapMarkers',
+            'heatmapRange',
+            'heatmapDate',
+            'heatmapType',
+            'totalViolations',
+            'totalDrivers',
+            'todayViolations',
+            'avgSpeed',
+            'violationBreakdown',
+            'search',
+            'canManageSessions',
+            'pendingAdminCount'
+        ));
+    }
+
+    public function security(Request $request)
+    {
+        $recentLoginActivities = LoginActivity::latest()->take(20)->get();
         $failedLoginCount = LoginActivity::where('status', 'failed')->count();
 
-        // 6. Active Sessions & Pending Admin Approvals (Primary Admin Only)
         $canManageSessions = $this->isPrimaryAdmin($request->user());
         $currentSessionId = $request->session()->getId();
         $activeSessions = collect();
@@ -163,25 +187,85 @@ class DashboardController extends Controller
             }
         }
 
-        return view('dashboard', compact(
-            'logs',
-            'heatmapData',
-            'heatmapMarkers',
-            'heatmapRange',
-            'heatmapDate',
-            'heatmapType',
-            'totalViolations',
-            'totalDrivers',
-            'todayViolations',
-            'avgSpeed',
-            'violationBreakdown',
-            'search',
+        $pendingAdminCount = $pendingAdminUsers->count();
+
+        return view('security', compact(
             'recentLoginActivities',
             'failedLoginCount',
             'activeSessions',
             'canManageSessions',
-            'pendingAdminUsers'
+            'pendingAdminUsers',
+            'pendingAdminCount'
         ));
+    }
+
+    public function suggestions(Request $request)
+    {
+        $q = trim((string) $request->input('q', ''));
+        $scope = $request->input('scope', 'dashboard');
+
+        if (strlen($q) < 1) {
+            return response()->json([]);
+        }
+
+        $results = [];
+
+        // Matching Drivers (Name, License, Plate)
+        $drivers = Driver::where('name', 'like', "%{$q}%")
+            ->orWhere('license_number', 'like', "%{$q}%")
+            ->orWhere('plate_number', 'like', "%{$q}%")
+            ->limit(6)
+            ->get(['name', 'license_number', 'plate_number']);
+
+        foreach ($drivers as $driver) {
+            if (stripos((string) $driver->name, $q) !== false) {
+                $results[] = [
+                    'value' => $driver->name,
+                    'label' => $driver->name,
+                    'sub'   => 'Driver • ' . ($driver->license_number ?? 'No License'),
+                    'type'  => 'Driver',
+                ];
+            } elseif (stripos((string) $driver->license_number, $q) !== false) {
+                $results[] = [
+                    'value' => $driver->license_number,
+                    'label' => $driver->license_number,
+                    'sub'   => 'License • ' . $driver->name,
+                    'type'  => 'License',
+                ];
+            } elseif ($scope === 'drivers' && stripos((string) $driver->plate_number, $q) !== false) {
+                $results[] = [
+                    'value' => $driver->plate_number,
+                    'label' => $driver->plate_number,
+                    'sub'   => 'Plate • ' . $driver->name,
+                    'type'  => 'Plate',
+                ];
+            }
+        }
+
+        // Matching Violation Types (for Dashboard search)
+        if ($scope === 'dashboard') {
+            $violationTypes = ViolationLog::where('violation_type', 'like', "%{$q}%")
+                ->distinct()
+                ->limit(5)
+                ->pluck('violation_type');
+
+            foreach ($violationTypes as $type) {
+                $results[] = [
+                    'value' => $type,
+                    'label' => $type,
+                    'sub'   => 'Violation Type',
+                    'type'  => 'Violation',
+                ];
+            }
+        }
+
+        // Remove duplicates by value & limit to 8
+        $unique = collect($results)
+            ->unique('value')
+            ->take(8)
+            ->values();
+
+        return response()->json($unique);
     }
 
     public function approveAdmin(Request $request, User $user)

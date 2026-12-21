@@ -55,6 +55,18 @@
                                 </svg>
                                 Manage Drivers
                             </a>
+
+                            <a href="{{ route('security.index') }}" class="flex items-center justify-between px-3 py-2.5 rounded-lg text-slate-600 hover:bg-slate-50 hover:text-slate-900 font-medium text-sm transition">
+                                <span class="flex items-center gap-3">
+                                    <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z" />
+                                    </svg>
+                                    Security & Access
+                                </span>
+                                @if(($pendingAdminCount ?? 0) > 0)
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">{{ $pendingAdminCount }}</span>
+                                @endif
+                            </a>
                         </nav>
                     </div>
 
@@ -94,7 +106,7 @@
 
             <!-- Top Header Bar -->
             <header class="h-16 bg-white border-b border-slate-200 sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 lg:px-8">
-                <!-- Search Input -->
+                <!-- Search Input with Auto-Suggest -->
                 <form method="GET" action="{{ route('dashboard') }}" class="relative w-full max-w-md hidden sm:block">
                     @if(!empty($heatmapRange))
                         <input type="hidden" name="heatmap_range" value="{{ $heatmapRange }}">
@@ -108,14 +120,20 @@
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                     </svg>
-                    <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Search driver, license, or violation..."
+                    <input type="text" name="search" value="{{ $search ?? '' }}" autocomplete="off"
+                        data-autosuggest="dashboard"
+                        placeholder="Search driver, license, or violation..."
                         class="w-full pl-10 pr-4 py-2 text-sm bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                    <div class="autosuggest-menu hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden"></div>
                 </form>
 
                 <!-- Right Profile & Actions -->
                 <div class="flex items-center gap-3 ml-auto">
                     <a href="{{ route('drivers.index') }}" class="lg:hidden text-xs font-medium text-[#465FFF] bg-[#ECF3FF] px-3 py-1.5 rounded-lg">
                         Drivers
+                    </a>
+                    <a href="{{ route('security.index') }}" class="lg:hidden text-xs font-medium text-slate-700 bg-slate-100 px-3 py-1.5 rounded-lg">
+                        Security
                     </a>
 
                     <!-- Auto-Refresh Toggle -->
@@ -393,8 +411,8 @@
                             <h2 class="text-lg font-bold text-slate-900">Recent Violation Logs</h2>
                             <p class="text-xs text-slate-500">Synced telemetry events from active DriveGuard units</p>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2 relative">
                                 @if(!empty($heatmapRange))
                                     <input type="hidden" name="heatmap_range" value="{{ $heatmapRange }}">
                                 @endif
@@ -404,11 +422,20 @@
                                 @if(!empty($heatmapType) && $heatmapType !== 'all')
                                     <input type="hidden" name="heatmap_type" value="{{ $heatmapType }}">
                                 @endif
-                                <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Filter logs..."
-                                    class="px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                <div class="relative">
+                                    <input type="text" name="search" value="{{ $search ?? '' }}" autocomplete="off"
+                                        data-autosuggest="dashboard"
+                                        placeholder="Filter logs..."
+                                        class="px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                    <div class="autosuggest-menu hidden absolute left-0 right-0 mt-1.5 bg-white border border-slate-200 rounded-xl shadow-lg z-50 overflow-hidden min-w-[240px]"></div>
+                                </div>
                                 <button type="submit" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition">
                                     Filter
                                 </button>
+                                @if(!empty($search))
+                                    <a href="{{ route('dashboard', array_filter(['heatmap_range' => $heatmapRange ?? null, 'heatmap_date' => $heatmapDate ?? null, 'heatmap_type' => $heatmapType ?? null])) }}"
+                                        class="text-xs font-medium text-slate-500 hover:text-slate-800 px-1.5">Clear</a>
+                                @endif
                             </form>
                             <a href="{{ route('dashboard.export-pdf', array_filter(['search' => $search ?? null])) }}"
                                 class="px-3.5 py-2 text-sm font-medium text-white bg-[#465FFF] hover:bg-blue-700 rounded-lg transition whitespace-nowrap">
@@ -494,224 +521,6 @@
                         </div>
                     @endif
                 </div>
-
-                <!-- Security Audit Table: Recent Admin Login Activities (Step 2) -->
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                    <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                        <div>
-                            <h2 class="text-lg font-bold text-slate-900">Admin Login Security Audit</h2>
-                            <p class="text-xs text-slate-500">Recent sign-in attempts, IP addresses, and brute-force lockout monitoring (max 5 failed attempts)</p>
-                        </div>
-                        <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg {{ ($failedLoginCount ?? 0) > 0 ? 'bg-amber-50 text-amber-700' : 'bg-emerald-50 text-emerald-700' }}">
-                            {{ $failedLoginCount ?? 0 }} Failed Attempts Logged
-                        </span>
-                    </div>
-
-                    <div class="overflow-x-auto">
-                        <table class="min-w-full divide-y divide-slate-100">
-                            <thead class="bg-[#F9FAFB]">
-                                <tr>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Email</th>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Status</th>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">IP Address</th>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Device / User Agent</th>
-                                    <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Timestamp</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-slate-100 bg-white">
-                                @forelse(($recentLoginActivities ?? []) as $activity)
-                                    <tr class="hover:bg-slate-50/70 transition">
-                                        <td class="px-6 py-3.5 whitespace-nowrap text-sm font-medium text-slate-800">
-                                            {{ $activity->email }}
-                                        </td>
-                                        <td class="px-6 py-3.5 whitespace-nowrap">
-                                            @if($activity->status === 'success')
-                                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-emerald-50 text-emerald-700">
-                                                    Success
-                                                </span>
-                                            @else
-                                                <span class="px-2.5 py-1 inline-flex text-xs font-semibold rounded-full bg-red-50 text-red-600">
-                                                    Failed
-                                                </span>
-                                            @endif
-                                        </td>
-                                        <td class="px-6 py-3.5 whitespace-nowrap text-sm font-mono text-slate-600">
-                                            {{ $activity->ip_address ?? 'N/A' }}
-                                        </td>
-                                        <td class="px-6 py-3.5 text-xs text-slate-500 max-w-xs truncate" title="{{ $activity->user_agent }}">
-                                            {{ $activity->user_agent ?? 'Unknown' }}
-                                        </td>
-                                        <td class="px-6 py-3.5 whitespace-nowrap text-sm text-slate-500">
-                                            {{ $activity->created_at ? $activity->created_at->format('M d, Y h:i:s A') : 'N/A' }}
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="5" class="px-6 py-8 text-center text-sm text-slate-400">
-                                            No login activity recorded yet.
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-
-                <!-- Pending Admin Account Approvals (Primary Admin Only) -->
-                @if($canManageSessions ?? false)
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                        <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div>
-                                <h2 class="text-lg font-bold text-slate-900">Pending Admin Account Approvals</h2>
-                                <p class="text-xs text-slate-500">Review new LTO admin registration requests before enabling email verification, OTP, and portal access.</p>
-                            </div>
-                            <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg {{ ($pendingAdminUsers ?? collect())->count() > 0 ? 'bg-amber-50 text-amber-700 border border-amber-200' : 'bg-slate-100 text-slate-600' }}">
-                                {{ ($pendingAdminUsers ?? collect())->count() }} Pending Requests
-                            </span>
-                        </div>
-
-                        <div class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-slate-100">
-                                <thead class="bg-[#F9FAFB]">
-                                    <tr>
-                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Applicant Name</th>
-                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Email Address</th>
-                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Requested At</th>
-                                        <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Approval Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100 bg-white">
-                                    @forelse(($pendingAdminUsers ?? []) as $pendingUser)
-                                        <tr class="hover:bg-slate-50/70 transition">
-                                            <td class="px-6 py-3.5 whitespace-nowrap text-sm font-semibold text-slate-900">
-                                                {{ $pendingUser->name }}
-                                            </td>
-                                            <td class="px-6 py-3.5 whitespace-nowrap text-sm text-slate-600">
-                                                {{ $pendingUser->email }}
-                                            </td>
-                                            <td class="px-6 py-3.5 whitespace-nowrap text-sm text-slate-500">
-                                                {{ $pendingUser->created_at ? $pendingUser->created_at->format('M d, Y h:i A') : 'N/A' }}
-                                            </td>
-                                            <td class="px-6 py-3.5 whitespace-nowrap text-right text-xs space-x-2">
-                                                <form method="POST" action="{{ route('admin-approvals.approve', $pendingUser->id) }}" class="inline">
-                                                    @csrf
-                                                    <button type="submit"
-                                                        class="px-3.5 py-1.5 font-semibold text-white bg-emerald-600 hover:bg-emerald-700 rounded-lg transition">
-                                                        Approve
-                                                    </button>
-                                                </form>
-
-                                                <form method="POST" action="{{ route('admin-approvals.reject', $pendingUser->id) }}" class="inline"
-                                                    onsubmit="return confirm('Reject and remove this pending admin account request?');">
-                                                    @csrf
-                                                    @method('DELETE')
-                                                    <button type="submit"
-                                                        class="px-3.5 py-1.5 font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
-                                                        Reject
-                                                    </button>
-                                                </form>
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="4" class="px-6 py-8 text-center text-sm text-slate-400">
-                                                No pending admin account requests at the moment.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                @endif
-                
-                <!-- Active Sessions & Device Management (Primary Admin Only) -->
-                @if($canManageSessions ?? false)
-                    <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-                        <div class="p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                            <div>
-                                <h2 class="text-lg font-bold text-slate-900">Active Sessions & Logged-In Devices</h2>
-                                <p class="text-xs text-slate-500">Monitor active admin sessions and remotely terminate unfamiliar devices.</p>
-                            </div>
-
-                            <!-- Logout All Other Devices Form -->
-                            <form method="POST" action="{{ route('sessions.logout-others') }}" class="flex flex-wrap items-center gap-2">
-                                @csrf
-                                <input type="password" name="password" required placeholder="Confirm admin password"
-                                    class="px-3 py-2 text-xs border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
-                                <button type="submit"
-                                    class="px-3.5 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-lg transition">
-                                    Log Out Other Devices
-                                </button>
-                            </form>
-                        </div>
-
-                        @if($errors->has('password'))
-                            <div class="px-6 py-3 bg-red-50 border-b border-red-100 text-xs font-medium text-red-700">
-                                {{ $errors->first('password') }}
-                            </div>
-                        @endif
-
-                        <div class="overflow-x-auto">
-                            <table class="min-w-full divide-y divide-slate-100">
-                                <thead class="bg-[#F9FAFB]">
-                                    <tr>
-                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Device & Browser</th>
-                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">IP Address</th>
-                                        <th class="px-6 py-3.5 text-left text-xs font-semibold text-slate-500 uppercase tracking-wider">Last Active</th>
-                                        <th class="px-6 py-3.5 text-right text-xs font-semibold text-slate-500 uppercase tracking-wider">Session Control</th>
-                                    </tr>
-                                </thead>
-                                <tbody class="divide-y divide-slate-100 bg-white">
-                                    @forelse(($activeSessions ?? []) as $session)
-                                        <tr class="hover:bg-slate-50/70 transition">
-                                            <td class="px-6 py-3.5 whitespace-nowrap">
-                                                <div class="flex items-center gap-2.5">
-                                                    <span class="text-sm font-semibold text-slate-800">{{ $session->device_label }}</span>
-                                                    @if($session->is_current)
-                                                        <span class="px-2 py-0.5 text-[11px] font-semibold rounded-full bg-emerald-50 text-emerald-700">
-                                                            This Device
-                                                        </span>
-                                                    @endif
-                                                </div>
-                                                <div class="text-[11px] text-slate-400 max-w-md truncate" title="{{ $session->user_agent }}">
-                                                    {{ $session->user_agent }}
-                                                </div>
-                                            </td>
-                                            <td class="px-6 py-3.5 whitespace-nowrap text-sm font-mono text-slate-600">
-                                                {{ $session->ip_address }}
-                                            </td>
-                                            <td class="px-6 py-3.5 whitespace-nowrap text-sm text-slate-500">
-                                                {{ $session->last_activity->diffForHumans() }} ({{ $session->last_activity->format('M d, h:i A') }})
-                                            </td>
-                                            <td class="px-6 py-3.5 whitespace-nowrap text-right">
-                                                @if($session->is_current)
-                                                    <span class="text-xs text-slate-400 font-medium">Current Session</span>
-                                                @else
-                                                    <form method="POST" action="{{ route('sessions.destroy', $session->id) }}" class="inline"
-                                                        onsubmit="return confirm('Terminate this device session?');">
-                                                        @csrf
-                                                        @method('DELETE')
-                                                        <button type="submit"
-                                                            class="px-3 py-1.5 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
-                                                            Terminate
-                                                        </button>
-                                                    </form>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                    @empty
-                                        <tr>
-                                            <td colspan="4" class="px-6 py-8 text-center text-sm text-slate-400">
-                                                No active database sessions found.
-                                            </td>
-                                        </tr>
-                                    @endforelse
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                @endif
 
                 <!-- Flagged GPS Points List Modal -->
                 <div id="flaggedPointsModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
@@ -860,9 +669,7 @@
 
             window.closeFlaggedPointsModal = function () {
                 const modal = document.getElementById('flaggedPointsModal');
-                if (modal) {
-                    modal.classList.add('hidden');
-                }
+                if (modal) modal.classList.add('hidden');
             };
 
             window.focusFlaggedPoint = function (index) {
@@ -870,9 +677,7 @@
                 if (!entry) return;
                 window.closeFlaggedPointsModal();
                 const mapEl = document.getElementById('map');
-                if (mapEl) {
-                    mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                }
+                if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 if (map) {
                     map.setView([entry.lat, entry.lng], 15, { animate: true });
                     setTimeout(() => {
@@ -887,9 +692,7 @@
                 const tbody = document.getElementById('flaggedPointsModalBody');
                 if (!modal || !tbody) return;
 
-                if (title) {
-                    title.textContent = `Flagged GPS Violation Points (${leafletMarkers.length})`;
-                }
+                if (title) title.textContent = `Flagged GPS Violation Points (${leafletMarkers.length})`;
 
                 if (!leafletMarkers.length) {
                     tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No valid GPS violation points found for the selected filter.</td></tr>';
@@ -1149,6 +952,81 @@
         }
     </script>
 
+    <!-- Live Auto-Suggest Search Script -->
+    <script>
+        (function () {
+            const suggestUrl = "{{ route('dashboard.suggestions') }}";
+
+            function esc(str) {
+                const m = { '&': '&' + 'amp;', '<': '&' + 'lt;', '>': '&' + 'gt;', '"': '&' + 'quot;', "'": '&' + '#039;' };
+                return String(str ?? '').replace(/[&<>"']/g, c => m[c]);
+            }
+
+            document.querySelectorAll('input[data-autosuggest]').forEach((input) => {
+                const scope = input.dataset.autosuggest || 'dashboard';
+                const menu = input.parentElement.querySelector('.autosuggest-menu');
+                if (!menu) return;
+
+                let debounceTimer = null;
+
+                input.addEventListener('input', function () {
+                    const q = this.value.trim();
+                    clearTimeout(debounceTimer);
+
+                    if (q.length < 1) {
+                        menu.classList.add('hidden');
+                        menu.innerHTML = '';
+                        return;
+                    }
+
+                    debounceTimer = setTimeout(async () => {
+                        try {
+                            const res = await fetch(`${suggestUrl}?scope=${encodeURIComponent(scope)}&q=${encodeURIComponent(q)}`, {
+                                headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                            });
+                            const items = await res.json();
+
+                            if (!Array.isArray(items) || items.length === 0) {
+                                menu.classList.add('hidden');
+                                menu.innerHTML = '';
+                                return;
+                            }
+
+                            menu.innerHTML = items.map((item) => `
+                                <button type="button" data-val="${esc(item.value)}"
+                                    class="w-full text-left px-3.5 py-2.5 hover:bg-slate-50 flex items-center justify-between gap-2 border-b border-slate-100 last:border-b-0 transition">
+                                    <div class="min-w-0">
+                                        <div class="text-xs font-semibold text-slate-800 truncate">${esc(item.label)}</div>
+                                        <div class="text-[11px] text-slate-400 truncate">${esc(item.sub)}</div>
+                                    </div>
+                                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 shrink-0">${esc(item.type)}</span>
+                                </button>
+                            `).join('');
+
+                            menu.querySelectorAll('button[data-val]').forEach((btn) => {
+                                btn.addEventListener('click', () => {
+                                    input.value = btn.dataset.val;
+                                    menu.classList.add('hidden');
+                                    input.closest('form')?.submit();
+                                });
+                            });
+
+                            menu.classList.remove('hidden');
+                        } catch (e) {
+                            menu.classList.add('hidden');
+                        }
+                    }, 180);
+                });
+
+                document.addEventListener('click', (e) => {
+                    if (!input.parentElement.contains(e.target)) {
+                        menu.classList.add('hidden');
+                    }
+                });
+            });
+        })();
+    </script>
+
     <!-- Auto-Refresh Script -->
     <script>
         const toggle = document.getElementById('autoRefreshToggle');
@@ -1174,16 +1052,12 @@
     <script>
         (function () {
             const scrollKey = 'driveguard_scroll_' + window.location.pathname;
-
             window.addEventListener('beforeunload', function () {
                 sessionStorage.setItem(scrollKey, String(window.scrollY));
             });
-
             const savedScroll = sessionStorage.getItem(scrollKey);
             if (savedScroll !== null) {
-                if ('scrollRestoration' in history) {
-                    history.scrollRestoration = 'manual';
-                }
+                if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
                 window.addEventListener('load', function () {
                     window.scrollTo(0, parseInt(savedScroll, 10) || 0);
                     sessionStorage.removeItem(scrollKey);
@@ -1195,23 +1069,17 @@
     <!-- Idle Auto-Logout Security (15 Minutes of Inactivity) -->
     <script>
         (function () {
-            const IDLE_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
+            const IDLE_LIMIT_MS = 15 * 60 * 1000;
             let idleTimer = null;
-
             function resetIdleTimer() {
                 clearTimeout(idleTimer);
                 idleTimer = setTimeout(() => {
-                    const logoutForm = document.getElementById('logoutForm');
-                    if (logoutForm) {
-                        logoutForm.submit();
-                    }
+                    document.getElementById('logoutForm')?.submit();
                 }, IDLE_LIMIT_MS);
             }
-
             ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
                 document.addEventListener(evt, resetIdleTimer, { passive: true });
             });
-
             resetIdleTimer();
         })();
     </script>
