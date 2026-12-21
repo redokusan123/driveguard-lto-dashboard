@@ -96,6 +96,15 @@
             <header class="h-16 bg-white border-b border-slate-200 sticky top-0 z-20 flex items-center justify-between px-4 sm:px-6 lg:px-8">
                 <!-- Search Input -->
                 <form method="GET" action="{{ route('dashboard') }}" class="relative w-full max-w-md hidden sm:block">
+                    @if(!empty($heatmapRange))
+                        <input type="hidden" name="heatmap_range" value="{{ $heatmapRange }}">
+                    @endif
+                    @if(!empty($heatmapDate))
+                        <input type="hidden" name="heatmap_date" value="{{ $heatmapDate }}">
+                    @endif
+                    @if(!empty($heatmapType) && $heatmapType !== 'all')
+                        <input type="hidden" name="heatmap_type" value="{{ $heatmapType }}">
+                    @endif
                     <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
                     </svg>
@@ -258,6 +267,48 @@
                             </button>
                         </div>
 
+                        <!-- Heatmap Filter Bar (Date Presets + Specific Date + Violation Type) -->
+                        <form method="GET" action="{{ route('dashboard') }}" class="flex flex-wrap items-center gap-2 mb-3 p-2.5 bg-[#F9FAFB] border border-slate-200 rounded-xl">
+                            @if(!empty($search))
+                                <input type="hidden" name="search" value="{{ $search }}">
+                            @endif
+
+                            <select name="heatmap_range"
+                                onchange="document.getElementById('heatmapDateInput').value=''; this.form.submit();"
+                                class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                <option value="today" {{ ($heatmapRange ?? 'week') === 'today' ? 'selected' : '' }}>Today</option>
+                                <option value="yesterday" {{ ($heatmapRange ?? 'week') === 'yesterday' ? 'selected' : '' }}>Yesterday</option>
+                                <option value="week" {{ ($heatmapRange ?? 'week') === 'week' ? 'selected' : '' }}>This Week</option>
+                                <option value="month" {{ ($heatmapRange ?? 'week') === 'month' ? 'selected' : '' }}>This Month</option>
+                                <option value="all" {{ ($heatmapRange ?? 'week') === 'all' ? 'selected' : '' }}>All Time</option>
+                                @if(($heatmapRange ?? '') === 'custom')
+                                    <option value="custom" selected>Specific Date</option>
+                                @endif
+                            </select>
+
+                            <input type="date" id="heatmapDateInput" name="heatmap_date" value="{{ $heatmapDate ?? '' }}"
+                                onchange="this.form.submit();"
+                                title="Filter by specific date"
+                                class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+
+                            <select name="heatmap_type" onchange="this.form.submit();"
+                                class="px-2.5 py-1.5 text-xs font-medium border border-slate-200 rounded-lg bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
+                                <option value="all" {{ ($heatmapType ?? 'all') === 'all' ? 'selected' : '' }}>All Violation Types</option>
+                                <option value="Microsleep" {{ ($heatmapType ?? '') === 'Microsleep' ? 'selected' : '' }}>Microsleep</option>
+                                <option value="Unresponsive/Nodding" {{ ($heatmapType ?? '') === 'Unresponsive/Nodding' ? 'selected' : '' }}>Unresponsive/Nodding</option>
+                                <option value="Monitoring Interrupted" {{ ($heatmapType ?? '') === 'Monitoring Interrupted' ? 'selected' : '' }}>Monitoring Interrupted (Tamper)</option>
+                                <option value="Unmonitored Driving Attempt" {{ ($heatmapType ?? '') === 'Unmonitored Driving Attempt' ? 'selected' : '' }}>Unmonitored Driving Attempt</option>
+                                <option value="Shift Ended / Driver Logged Out" {{ ($heatmapType ?? '') === 'Shift Ended / Driver Logged Out' ? 'selected' : '' }}>Shift Ended / Driver Logged Out</option>
+                            </select>
+
+                            @if(($heatmapRange ?? 'week') !== 'week' || !empty($heatmapDate) || ($heatmapType ?? 'all') !== 'all')
+                                <a href="{{ route('dashboard', !empty($search) ? ['search' => $search] : []) }}"
+                                    class="ml-auto px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-white border border-slate-200 hover:bg-slate-100 rounded-lg transition">
+                                    Reset
+                                </a>
+                            @endif
+                        </form>
+
                         <!-- Legend + Quick Focus Buttons -->
                         <div class="flex flex-wrap items-center justify-between gap-2 mb-3 text-[11px]">
                             <div class="flex flex-wrap items-center gap-3 text-slate-600">
@@ -329,6 +380,15 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <form method="GET" action="{{ route('dashboard') }}" class="flex items-center gap-2">
+                                @if(!empty($heatmapRange))
+                                    <input type="hidden" name="heatmap_range" value="{{ $heatmapRange }}">
+                                @endif
+                                @if(!empty($heatmapDate))
+                                    <input type="hidden" name="heatmap_date" value="{{ $heatmapDate }}">
+                                @endif
+                                @if(!empty($heatmapType) && $heatmapType !== 'all')
+                                    <input type="hidden" name="heatmap_type" value="{{ $heatmapType }}">
+                                @endif
                                 <input type="text" name="search" value="{{ $search ?? '' }}" placeholder="Filter logs..."
                                     class="px-3.5 py-2 text-sm border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#465FFF]/20 focus:border-[#465FFF]">
                                 <button type="submit" class="px-3.5 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg transition">
@@ -816,7 +876,7 @@
                 }
 
                 if (!leafletMarkers.length) {
-                    tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No valid GPS violation points plotted yet.</td></tr>';
+                    tbody.innerHTML = '<tr><td colspan="5" class="px-4 py-8 text-center text-slate-400">No valid GPS violation points found for the selected filter.</td></tr>';
                 } else {
                     tbody.innerHTML = leafletMarkers.map((entry, idx) => {
                         const item = entry.item || {};
