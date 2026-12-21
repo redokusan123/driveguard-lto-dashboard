@@ -45,6 +45,10 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/security', [DashboardController::class, 'security'])->name('security.index');
     Route::delete('/security/prune-logs', [DashboardController::class, 'pruneLoginActivities'])->name('security.prune-logs');
 
+    // Profile Photo Upload / Remove (Base64)
+    Route::post('/profile/photo', [DashboardController::class, 'updateProfilePhoto'])->name('profile.photo.update');
+    Route::delete('/profile/photo', [DashboardController::class, 'removeProfilePhoto'])->name('profile.photo.remove');
+
     // First Admin Account Approval Controls
     Route::post('/admin-approvals/{user}/approve', [DashboardController::class, 'approveAdmin'])->name('admin-approvals.approve');
     Route::delete('/admin-approvals/{user}/reject', [DashboardController::class, 'rejectAdmin'])->name('admin-approvals.reject');

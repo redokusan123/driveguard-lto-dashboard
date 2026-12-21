@@ -473,4 +473,30 @@ class DashboardController extends Controller
 
         return $pdf->stream("DriveGuard_LTO_Report_{$filenameSuffix}.pdf");
     }
+    public function updateProfilePhoto(Request $request)
+    {
+        $request->validate([
+            'profile_photo' => ['required', 'string', 'max:500000'],
+        ]);
+
+        $photo = $request->input('profile_photo');
+        if (! str_starts_with($photo, 'data:image/')) {
+            return back()->with('error', 'Invalid image format. Please upload a valid photo.');
+        }
+
+        $request->user()->update([
+            'profile_photo' => $photo,
+        ]);
+
+        return back()->with('success', 'Profile picture updated successfully.');
+    }
+
+    public function removeProfilePhoto(Request $request)
+    {
+        $request->user()->update([
+            'profile_photo' => null,
+        ]);
+
+        return back()->with('success', 'Profile picture removed.');
+    }
 }
