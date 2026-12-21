@@ -19,6 +19,9 @@ class DashboardController extends Controller
     public function index(Request $request)
     {
         $search = $request->input('search');
+        $heatmapRange = $request->input('heatmap_range', 'week');
+        $heatmapDate = $request->input('heatmap_date');
+        $heatmapType = $request->input('heatmap_type', 'all');
 
         // 1. KPI Summary Stats
         $totalViolations = ViolationLog::count();
@@ -26,12 +29,37 @@ class DashboardController extends Controller
         $todayViolations = ViolationLog::whereDate('recorded_at', today())->count();
         $avgSpeed = round(ViolationLog::avg('speed') ?? 0, 1);
 
-        // 2. Heatmap Data & Hotspot Markers (exclude 0.0, 0.0 invalid GPS locks)
-        $heatmapLogs = ViolationLog::with('driver')
+        // 2. Heatmap Data & Hotspot Markers (Backend Filtered + exclude 0.0, 0.0 invalid GPS locks)
+        $heatmapQuery = ViolationLog::with('driver')
             ->whereNotNull('gps_latitude')
             ->whereNotNull('gps_longitude')
             ->where('gps_latitude', '!=', 0)
-            ->where('gps_longitude', '!=', 0)
+            ->where('gps_longitude', '!=', 0);
+
+        if (! empty($heatmapDate)) {
+            $heatmapQuery->whereDate('recorded_at', $heatmapDate);
+            $heatmapRange = 'custom';
+        } else {
+            if ($heatmapRange === 'today') {
+                $heatmapQuery->whereDate('recorded_at', today());
+            } elseif ($heatmapRange === 'yesterday') {
+                $heatmapQuery->whereDate('recorded_at', today()->subDay());
+            } elseif ($heatmapRange === 'week') {
+                $heatmapQuery->whereBetween('recorded_at', [
+                    now()->startOfWeek()->toDateTimeString(),
+                    now()->endOfWeek()->toDateTimeString(),
+                ]);
+            } elseif ($heatmapRange === 'month') {
+                $heatmapQuery->whereMonth('recorded_at', now()->month)
+                    ->whereYear('recorded_at', now()->year);
+            }
+        }
+
+        if (! empty($heatmapType) && $heatmapType !== 'all') {
+            $heatmapQuery->where('violation_type', 'like', $heatmapType . '%');
+        }
+
+        $heatmapLogs = $heatmapQuery
             ->orderByDesc('recorded_at')
             ->get([
                 'id',
@@ -139,6 +167,9 @@ class DashboardController extends Controller
             'logs',
             'heatmapData',
             'heatmapMarkers',
+            'heatmapRange',
+            'heatmapDate',
+            'heatmapType',
             'totalViolations',
             'totalDrivers',
             'todayViolations',
