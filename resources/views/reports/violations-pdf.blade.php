@@ -73,6 +73,17 @@
             margin-bottom: 5px;
         }
 
+        .filter-badge {
+            display: inline-block;
+            background-color: #F59E0B;
+            color: #FFFFFF;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 8.5px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
         /* KPI Summary Cards */
         .kpi-table {
             width: 100%;
@@ -167,8 +178,6 @@
 
         .badge-violation {
             display: inline-block;
-            background-color: #FEE2E2;
-            color: #B91C1C;
             font-size: 8.5px;
             font-weight: bold;
             padding: 3px 8px;
@@ -250,10 +259,13 @@
                 </td>
                 <td style="vertical-align: middle;">
                     <p class="brand-title">DriveGuard Telemetry Violation Report</p>
-                    <p class="brand-subtitle">Land Transportation Office &bull; Mati District Office (Region XI)</p>
+                    <p class="brand-subtitle">Land Transportation Office • Mati District Office (Region XI)</p>
                 </td>
                 <td class="report-meta" style="vertical-align: middle;">
                     <span class="report-badge">{{ $rangeLabel ?? 'All Time' }}</span><br>
+                    @if(!empty($search))
+                        <span class="filter-badge">Filtered by: "{{ $search }}"</span><br>
+                    @endif
                     <strong>Generated:</strong> {{ now()->format('M d, Y h:i A') }}<br>
                     <strong>Prepared By:</strong> {{ Auth::user()->name ?? 'LTO Admin' }}
                 </td>
@@ -286,7 +298,7 @@
         <thead>
             <tr>
                 <th style="width: 19%;">Timestamp</th>
-                <th style="width: 26%;">Driver &amp; Vehicle</th>
+                <th style="width: 26%;">Driver & Vehicle</th>
                 <th style="width: 21%;">Violation Type</th>
                 <th style="width: 12%;">Speed</th>
                 <th style="width: 22%;">GPS Coordinates</th>
@@ -294,6 +306,15 @@
         </thead>
         <tbody>
             @forelse($logs as $log)
+                @php
+                    $type = $log->violation_type ?? '';
+                    $pdfBadgeStyle = match(true) {
+                        str_starts_with($type, 'Unmonitored Driving Attempt') => 'background-color:#FEF3C7;color:#92400E;border:1px solid #FCD34D;',
+                        str_starts_with($type, 'Shift Ended / Driver Logged Out') => 'background-color:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;',
+                        str_starts_with($type, 'Monitoring Interrupted') => 'background-color:#FFE4E6;color:#9F1239;border:1px solid #FDA4AF;',
+                        default => 'background-color:#FEE2E2;color:#B91C1C;border:1px solid #FECACA;',
+                    };
+                @endphp
                 <tr>
                     <td>{{ \Carbon\Carbon::parse($log->recorded_at)->format('M d, Y h:i A') }}</td>
                     <td>
@@ -301,12 +322,12 @@
                         <div class="driver-sub">
                             {{ $log->driver->license_number ?? 'No License' }}
                             @if(!empty($log->driver->plate_number))
-                                &bull; {{ $log->driver->plate_number }}
+                                • {{ $log->driver->plate_number }}
                             @endif
                         </div>
                     </td>
                     <td>
-                        <span class="badge-violation">{{ $log->violation_type }}</span>
+                        <span class="badge-violation" style="{{ $pdfBadgeStyle }}">{{ $log->violation_type }}</span>
                     </td>
                     <td><strong>{{ number_format($log->speed, 1) }}</strong> km/h</td>
                     <td>
@@ -320,7 +341,7 @@
             @empty
                 <tr>
                     <td colspan="5" style="text-align: center; padding: 20px; color: #64748B;">
-                        No violation logs recorded for the selected period.
+                        No violation logs recorded for the selected period{{ !empty($search) ? ' and search filter' : '' }}.
                     </td>
                 </tr>
             @endforelse
@@ -331,14 +352,14 @@
     <table class="signatory-table">
         <tr>
             <td class="signatory-box">
-                <div style="font-size: 9px; color: #64748B; text-transform: uppercase;">Prepared &amp; Verified By:</div>
+                <div style="font-size: 9px; color: #64748B; text-transform: uppercase;">Prepared & Verified By:</div>
                 <div class="sig-line"></div>
                 <div class="sig-name">{{ Auth::user()->name ?? 'LTO Telemetry Administrator' }}</div>
                 <div class="sig-role">DriveGuard System Operator, LTO Mati</div>
             </td>
             <td style="width: 10%;"></td>
             <td class="signatory-box">
-                <div style="font-size: 9px; color: #64748B; text-transform: uppercase;">Noted &amp; Approved By:</div>
+                <div style="font-size: 9px; color: #64748B; text-transform: uppercase;">Noted & Approved By:</div>
                 <div class="sig-line"></div>
                 <div class="sig-name">District Office Head</div>
                 <div class="sig-role">Land Transportation Office - Mati City</div>
@@ -350,8 +371,8 @@
     <div class="footer">
         <table style="width: 100%; border-collapse: collapse;">
             <tr>
-                <td>DriveGuard Edge-IoT Drowsiness Monitoring &amp; Enforcement System</td>
-                <td style="text-align: right;">Official System-Generated Report &bull; Confidential</td>
+                <td>DriveGuard Edge-IoT Drowsiness Monitoring & Enforcement System</td>
+                <td style="text-align: right;">Official System-Generated Report • Confidential</td>
             </tr>
         </table>
     </div>

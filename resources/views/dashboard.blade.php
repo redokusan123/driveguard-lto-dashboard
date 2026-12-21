@@ -136,7 +136,7 @@
                     </div>
 
                     <!-- Logout Button -->
-                    <form method="POST" action="{{ route('logout') }}">
+                    <form id="logoutForm" method="POST" action="{{ route('logout') }}">
                         @csrf
                         <button type="submit" title="Logout"
                             class="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-red-600 bg-red-50 hover:bg-red-100 rounded-lg transition">
@@ -336,7 +336,23 @@
                         <div id="map" class="w-full rounded-xl border border-slate-200" style="height: 400px; z-index: 1;"></div>
                     </div>
 
-                    <!-- Violation Breakdown Donut Chart Card -->
+                    <!-- Violation Breakdown Donut Chart Card (Consistent Color Coding) -->
+                    @php
+                        $violationColorMap = [
+                            'Microsleep' => '#DC2626',
+                            'Unresponsive/Nodding' => '#EA580C',
+                            'Monitoring Interrupted (App Force-Closed)' => '#E11D48',
+                            'Monitoring Interrupted (Warnings: 1/3)' => '#A855F7',
+                            'Monitoring Interrupted (Warnings: 2/3)' => '#9333EA',
+                            'Monitoring Interrupted (Warnings: 3/3)' => '#7E22CE',
+                            'Unmonitored Driving Attempt' => '#F59E0B',
+                            'Shift Ended / Driver Logged Out' => '#2563EB',
+                        ];
+
+                        $breakdownChartColors = $violationBreakdown->map(function ($item) use ($violationColorMap) {
+                            return $violationColorMap[$item->violation_type] ?? '#64748B';
+                        })->values();
+                    @endphp
                     <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col justify-between">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Violation Breakdown</h2>
@@ -352,14 +368,13 @@
                         </div>
 
                         <div class="mt-6 space-y-3 border-t border-slate-100 pt-4">
-                            @forelse($violationBreakdown as $index => $item)
+                            @forelse($violationBreakdown as $item)
                                 @php
-                                    $colors = ['bg-[#465FFF]', 'bg-[#38BDF8]', 'bg-[#A78BFA]', 'bg-[#F59E0B]', 'bg-[#EF4444]'];
-                                    $dotColor = $colors[$index % count($colors)];
+                                    $dotHex = $violationColorMap[$item->violation_type] ?? '#64748B';
                                 @endphp
                                 <div class="flex items-center justify-between text-sm">
                                     <div class="flex items-center gap-2.5">
-                                        <span class="w-2.5 h-2.5 rounded-full {{ $dotColor }}"></span>
+                                        <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background-color: {{ $dotHex }};"></span>
                                         <span class="font-medium text-slate-700">{{ $item->violation_type }}</span>
                                     </div>
                                     <span class="font-semibold text-slate-900">{{ $item->total }}</span>
@@ -395,8 +410,9 @@
                                     Filter
                                 </button>
                             </form>
-                            <a href="{{ route('dashboard.export-pdf') }}" class="px-3.5 py-2 text-sm font-medium text-white bg-[#465FFF] hover:bg-blue-700 rounded-lg transition">
-                                Export PDF
+                            <a href="{{ route('dashboard.export-pdf', array_filter(['search' => $search ?? null])) }}"
+                                class="px-3.5 py-2 text-sm font-medium text-white bg-[#465FFF] hover:bg-blue-700 rounded-lg transition whitespace-nowrap">
+                                {{ !empty($search) ? 'Export Filtered PDF' : 'Export PDF' }}
                             </a>
                         </div>
                     </div>
@@ -1105,10 +1121,11 @@
         })();
     </script>
 
-    <!-- Chart.js Donut Script -->
+    <!-- Chart.js Donut Script (Consistent Color Coding) -->
     <script>
         const breakdownLabels = @json($violationBreakdown->pluck('violation_type'));
         const breakdownCounts = @json($violationBreakdown->pluck('total'));
+        const breakdownColors = @json($breakdownChartColors);
 
         if (breakdownLabels.length > 0) {
             new Chart(document.getElementById('violationDonut'), {
@@ -1117,7 +1134,7 @@
                     labels: breakdownLabels,
                     datasets: [{
                         data: breakdownCounts,
-                        backgroundColor: ['#465FFF', '#38BDF8', '#A78BFA', '#F59E0B', '#EF4444'],
+                        backgroundColor: breakdownColors,
                         borderWidth: 0,
                         hoverOffset: 4
                     }]
@@ -1172,6 +1189,30 @@
                     sessionStorage.removeItem(scrollKey);
                 });
             }
+        })();
+    </script>
+
+    <!-- Idle Auto-Logout Security (15 Minutes of Inactivity) -->
+    <script>
+        (function () {
+            const IDLE_LIMIT_MS = 15 * 60 * 1000; // 15 minutes
+            let idleTimer = null;
+
+            function resetIdleTimer() {
+                clearTimeout(idleTimer);
+                idleTimer = setTimeout(() => {
+                    const logoutForm = document.getElementById('logoutForm');
+                    if (logoutForm) {
+                        logoutForm.submit();
+                    }
+                }, IDLE_LIMIT_MS);
+            }
+
+            ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
+                document.addEventListener(evt, resetIdleTimer, { passive: true });
+            });
+
+            resetIdleTimer();
         })();
     </script>
 </body>

@@ -313,6 +313,8 @@ class DashboardController extends Controller
     public function exportPdf(Request $request)
     {
         $range = $request->input('range', 'all');
+        $search = $request->input('search');
+
         $query = ViolationLog::with('driver')->orderBy('recorded_at', 'desc');
 
         if ($range === 'today') {
@@ -331,10 +333,22 @@ class DashboardController extends Controller
             $rangeLabel = 'All Time';
         }
 
+        if (! empty($search)) {
+            $query->where(function ($q) use ($search) {
+                $q->where('violation_type', 'like', "%{$search}%")
+                    ->orWhereHas('driver', function ($driverQuery) use ($search) {
+                        $driverQuery->where('name', 'like', "%{$search}%")
+                            ->orWhere('license_number', 'like', "%{$search}%");
+                    });
+            });
+        }
+
         $logs = $query->get();
 
-        $pdf = Pdf::loadView('reports.violations-pdf', compact('logs', 'rangeLabel'));
+        $pdf = Pdf::loadView('reports.violations-pdf', compact('logs', 'rangeLabel', 'search'));
 
-        return $pdf->stream("DriveGuard_LTO_Report_{$range}.pdf");
+        $filenameSuffix = ! empty($search) ? 'filtered' : $range;
+
+        return $pdf->stream("DriveGuard_LTO_Report_{$filenameSuffix}.pdf");
     }
 }
