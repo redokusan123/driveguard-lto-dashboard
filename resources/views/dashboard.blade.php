@@ -318,28 +318,28 @@
                             @endif
                         </form>
 
-                        <!-- Legend + Quick Focus Buttons (Balanced Single Row) -->
-                        <div class="flex flex-wrap items-center justify-between gap-2.5 mb-3 text-[11px]">
-                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-slate-600">
-                                <span class="inline-flex items-center gap-1.5 font-medium">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-red-500/30"></span>
-                                    High-Risk / Tamper
-                                </span>
-                                <span class="inline-flex items-center gap-1.5 font-medium">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-500/30"></span>
-                                    Warning / Unmonitored
-                                </span>
-                                <span class="inline-flex items-center gap-1.5 font-medium">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-blue-500/30"></span>
-                                    Shift Ended / Logout
-                                </span>
-                                <span class="inline-flex items-center gap-1.5 font-medium">
-                                    <span class="w-2.5 h-2.5 rounded-full bg-red-500/25 border border-red-500"></span>
-                                    Danger Radius
-                                </span>
-                            </div>
+                        <!-- Legend Row -->
+                        <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 mb-3 text-[11px] text-slate-600">
+                            <span class="inline-flex items-center gap-1.5 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-full bg-red-600 ring-2 ring-red-500/30"></span>
+                                High-Risk / Tamper
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-full bg-amber-500 ring-2 ring-amber-500/30"></span>
+                                Warning / Unmonitored
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-full bg-blue-600 ring-2 ring-blue-500/30"></span>
+                                Shift Ended / Logout
+                            </span>
+                            <span class="inline-flex items-center gap-1.5 font-medium">
+                                <span class="w-2.5 h-2.5 rounded-full bg-red-500/25 border border-red-500"></span>
+                                Danger Radius
+                            </span>
+                        </div>
 
-                            <div class="flex items-center gap-1.5" id="hotspotJumpButtons"></div>
+                        <!-- Quick-Jump Hotspot Cards (3-Column Full Width) -->
+                        <div id="hotspotJumpButtons" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3"></div>
                         </div>
 
                         <div id="map" class="w-full rounded-xl border border-slate-200" style="height: 400px; z-index: 1;"></div>
@@ -874,22 +874,39 @@
                         }
 
                        const jumpContainer = document.getElementById('hotspotJumpButtons');
-                        if (jumpContainer && leafletMarkers.length > 0) {
+                        if (jumpContainer) {
                             jumpContainer.innerHTML = '';
-                            leafletMarkers.slice(0, 3).forEach((entry, i) => {
-                                const btn = document.createElement('button');
-                                btn.type = 'button';
-                                btn.className = 'hotspot-jump-btn inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-[#ECF3FF] text-slate-700 hover:text-[#465FFF] border border-slate-200 text-[11px] font-semibold transition cursor-pointer';
-                                btn.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>Spot #${i + 1}`;
-                                btn.title = `${entry.item.violation_type} — ${entry.item.driver} (${entry.item.recorded_at})`;
-                                btn.addEventListener('click', () => {
-                                    map.setView([entry.lat, entry.lng], 14, { animate: true });
-                                    entry.marker.openPopup();
+                            if (leafletMarkers.length > 0) {
+                                leafletMarkers.slice(0, 3).forEach((entry, i) => {
+                                    const style = getViolationStyle(entry.item.violation_type, entry.item.severity);
+                                    const btn = document.createElement('button');
+                                    btn.type = 'button';
+                                    btn.className = 'hotspot-jump-btn group flex items-center justify-between gap-2.5 px-3 py-2 rounded-xl bg-[#F9FAFB] hover:bg-[#ECF3FF] border border-slate-200 hover:border-[#465FFF]/40 text-left transition cursor-pointer';
+                                    btn.innerHTML = `
+                                        <div class="flex items-center gap-2.5 min-w-0">
+                                            <span class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 text-[11px] font-bold text-white shadow-2xs" style="background-color: ${style.mainColor};">
+                                                #${i + 1}
+                                            </span>
+                                            <div class="min-w-0">
+                                                <div class="text-xs font-semibold text-slate-800 truncate">${escapeHtml(entry.item.violation_type)}</div>
+                                                <div class="text-[10px] text-slate-500 truncate">${escapeHtml(entry.item.driver)} • ${escapeHtml(entry.item.speed)} km/h</div>
+                                            </div>
+                                        </div>
+                                        <svg class="w-3.5 h-3.5 text-slate-400 group-hover:text-[#465FFF] group-hover:translate-x-0.5 transition shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+                                        </svg>
+                                    `;
+                                    btn.title = `Locate Spot #${i + 1}: ${entry.item.violation_type} — ${entry.item.driver} (${entry.item.recorded_at})`;
+                                    btn.addEventListener('click', () => {
+                                        jumpContainer.querySelectorAll('.hotspot-jump-btn').forEach(b => b.classList.remove('is-active', 'ring-1', 'ring-[#465FFF]'));
+                                        btn.classList.add('is-active', 'ring-1', 'ring-[#465FFF]');
+                                        map.setView([entry.lat, entry.lng], 15, { animate: true });
+                                        entry.marker.openPopup();
+                                    });
+                                    jumpContainer.appendChild(btn);
                                 });
-                                jumpContainer.appendChild(btn);
-                            });
+                            }
                         }
-                    }
 
                     function updateZoneSizes() {
                         const zoom = map.getZoom();

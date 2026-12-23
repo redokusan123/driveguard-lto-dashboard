@@ -50,13 +50,17 @@
     }
     html.dark .hotspot-jump-btn {
         background-color: #0F172A !important;
-        color: #CBD5E1 !important;
+        color: #E2E8F0 !important;
         border-color: #334155 !important;
     }
     html.dark .hotspot-jump-btn:hover {
+        background-color: rgba(70, 95, 255, 0.14) !important;
+        border-color: rgba(70, 95, 255, 0.5) !important;
+    }
+    html.dark .hotspot-jump-btn.is-active {
         background-color: rgba(70, 95, 255, 0.2) !important;
-        color: #93C5FD !important;
-        border-color: rgba(70, 95, 255, 0.45) !important;
+        border-color: #465FFF !important;
+        box-shadow: 0 0 0 1px rgba(70, 95, 255, 0.35);
     }
 
     /* Dark-tinted Leaflet Map Tiles */
