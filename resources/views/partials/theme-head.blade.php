@@ -33,6 +33,32 @@
     html.dark .hover\:bg-slate-50:hover,
     html.dark .hover\:bg-slate-100:hover { background-color: #334155 !important; }
     html.dark .bg-\[\#ECF3FF\] { background-color: rgba(70, 95, 255, 0.18) !important; }
+
+    /* Sleek Dark Mode for Heatmap Badges & Spot Buttons */
+    html.dark .heatmap-risk-pill {
+        background-color: rgba(239, 68, 68, 0.15) !important;
+        color: #FCA5A5 !important;
+        border-color: rgba(239, 68, 68, 0.35) !important;
+    }
+    html.dark .heatmap-points-btn {
+        background-color: rgba(239, 68, 68, 0.14) !important;
+        color: #FECACA !important;
+        border-color: rgba(239, 68, 68, 0.35) !important;
+    }
+    html.dark .heatmap-points-btn:hover {
+        background-color: rgba(239, 68, 68, 0.24) !important;
+    }
+    html.dark .hotspot-jump-btn {
+        background-color: #0F172A !important;
+        color: #CBD5E1 !important;
+        border-color: #334155 !important;
+    }
+    html.dark .hotspot-jump-btn:hover {
+        background-color: rgba(70, 95, 255, 0.2) !important;
+        color: #93C5FD !important;
+        border-color: rgba(70, 95, 255, 0.45) !important;
+    }
+
     /* Dark-tinted Leaflet Map Tiles */
     html.dark .leaflet-tile-pane { filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%); }
 </style>
