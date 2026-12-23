@@ -303,6 +303,7 @@
                 @endif
 
                 <!-- Security Audit Table: Recent Admin Login Activities (With Date/Status Filter + Pagination + 30-Day Prune) -->
+                <div id="securityAuditCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-opacity duration-200"></div>
                 <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <div class="p-6 border-b border-slate-100 space-y-4">
                         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -449,6 +450,41 @@
                 document.addEventListener(evt, resetIdleTimer, { passive: true });
             });
             resetIdleTimer();
+        })();
+    </script>
+    <!-- Smooth AJAX Pagination for Admin Login Security Audit -->
+    <script>
+        (function () {
+            document.addEventListener('click', async function (e) {
+                const link = e.target.closest('#securityAuditCard nav a[href]');
+                if (!link) return;
+
+                e.preventDefault();
+                const card = document.getElementById('securityAuditCard');
+                if (!card) return;
+
+                card.classList.add('opacity-50', 'pointer-events-none');
+
+                try {
+                    const res = await fetch(link.href, {
+                        headers: { 'X-Requested-With': 'XMLHttpRequest' }
+                    });
+                    const html = await res.text();
+                    const doc = new DOMParser().parseFromString(html, 'text/html');
+                    const newCard = doc.getElementById('securityAuditCard');
+
+                    if (newCard) {
+                        card.innerHTML = newCard.innerHTML;
+                        window.history.pushState({}, '', link.href);
+                    } else {
+                        window.location.href = link.href;
+                    }
+                } catch (err) {
+                    window.location.href = link.href;
+                } finally {
+                    card.classList.remove('opacity-50', 'pointer-events-none');
+                }
+            });
         })();
     </script>
 </body>
