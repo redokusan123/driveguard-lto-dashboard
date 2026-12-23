@@ -1,6 +1,5 @@
 <!DOCTYPE html>
 <html lang="en">
-    @include('partials.theme-head')
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -8,7 +7,7 @@
     <link rel="icon" type="image/jpeg" href="{{ asset('images/logo.jpg') }}">
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-    
+
     <!-- Leaflet.js (Cloudflare CDN) -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
     <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -19,6 +18,7 @@
     <style>
         body { font-family: 'Inter', sans-serif; }
     </style>
+    @include('partials.theme-head')
 </head>
 <body class="bg-[#F9FAFB] text-slate-800 antialiased">
 
@@ -90,7 +90,7 @@
                 </div>
             </div>
 
-            <!-- Bottom Promo/Info Card (TailAdmin Style) -->
+            <!-- Bottom Promo/Info Card -->
             <div class="p-4">
                 <div class="bg-[#F9FAFB] border border-slate-200 rounded-xl p-4 text-center">
                     <p class="text-sm font-semibold text-slate-900">LTO Mati District Office</p>
@@ -164,9 +164,8 @@
                     </div>
                 @endif
 
-                <!-- 4 KPI Stat Cards (TailAdmin Style) -->
+                <!-- 4 KPI Stat Cards -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-                    <!-- Card 1 -->
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                         <div class="flex items-center justify-between">
                             <p class="text-sm font-medium text-slate-500">Total Violations</p>
@@ -185,7 +184,6 @@
                         </div>
                     </div>
 
-                    <!-- Card 2 -->
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                         <div class="flex items-center justify-between">
                             <p class="text-sm font-medium text-slate-500">Registered Drivers</p>
@@ -204,7 +202,6 @@
                         </div>
                     </div>
 
-                    <!-- Card 3 -->
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                         <div class="flex items-center justify-between">
                             <p class="text-sm font-medium text-slate-500">Alerts Today</p>
@@ -223,7 +220,6 @@
                         </div>
                     </div>
 
-                    <!-- Card 4 -->
                     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs">
                         <div class="flex items-center justify-between">
                             <p class="text-sm font-medium text-slate-500">Avg. Speed</p>
@@ -243,15 +239,11 @@
                     </div>
                 </div>
 
-                <!-- Middle 2-Column Section: Spatial Heatmap (Left) + Donut Chart (Right) -->
+                <!-- Middle 2-Column Section: Spatial Heatmap + Donut Chart -->
                 <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
-
-
-
-
-<!-- Spatial Heatmap Card -->
+                    <!-- Spatial Heatmap Card -->
                     <div class="xl:col-span-2 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs flex flex-col">
-                        <!-- Header Row (Clean & Single-Line Aligned) -->
+                        <!-- Header Row -->
                         <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
                             <div class="min-w-0">
                                 <div class="flex flex-wrap items-center gap-2">
@@ -340,12 +332,11 @@
 
                         <!-- Quick-Jump Hotspot Cards (3-Column Full Width) -->
                         <div id="hotspotJumpButtons" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-3"></div>
-                        </div>
 
                         <div id="map" class="w-full rounded-xl border border-slate-200" style="height: 400px; z-index: 1;"></div>
                     </div>
 
-                    <!-- Violation Breakdown Donut Chart Card (Consistent Color Coding) -->
+                    <!-- Violation Breakdown Donut Chart Card -->
                     @php
                         $violationColorMap = [
                             'Microsleep' => '#DC2626',
@@ -395,10 +386,8 @@
                     </div>
                 </div>
 
-                <!-- Bottom Table: Recent Violations (TailAdmin Style) -->
-               
+                <!-- Bottom Table: Recent Violations -->
                 <div id="recentViolationsCard" class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden transition-opacity duration-200">
-                <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
                     <div class="p-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                         <div>
                             <h2 class="text-lg font-bold text-slate-900">Recent Violation Logs</h2>
@@ -507,7 +496,6 @@
                         </table>
                     </div>
 
-                    <!-- Pagination -->
                     @if($logs->hasPages())
                         <div class="px-6 py-4 border-t border-slate-100">
                             {{ $logs->links() }}
@@ -554,7 +542,7 @@
                     </div>
                 </div>
 
-                <!-- Custom Delete Violation Confirmation Modal -->
+                <!-- Delete Violation Confirmation Modal -->
                 <div id="deleteViolationModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 z-50"
                     onclick="if(event.target === this) closeDeleteViolationModal()">
                     <div class="bg-white rounded-2xl shadow-xl max-w-md w-full p-6 border border-slate-200">
@@ -599,60 +587,25 @@
             const leafletMarkers = [];
 
             function escapeHtml(str) {
-                const map = {
-                    '&': '&' + 'amp;',
-                    '<': '&' + 'lt;',
-                    '>': '&' + 'gt;',
-                    '"': '&' + 'quot;',
-                    "'": '&' + '#039;'
-                };
-                return String(str ?? '').replace(/[&<>"']/g, function (m) {
-                    return map[m];
-                });
+                const map = { '&': '&' + 'amp;', '<': '&' + 'lt;', '>': '&' + 'gt;', '"': '&' + 'quot;', "'": '&' + '#039;' };
+                return String(str ?? '').replace(/[&<>"']/g, function (m) { return map[m]; });
             }
 
             function getViolationStyle(type, severity) {
                 const normalizedType = String(type || '');
-
                 if (normalizedType.startsWith('Unmonitored Driving Attempt')) {
-                    return {
-                        modalBadge: 'bg-amber-100 text-amber-800 border border-amber-300',
-                        popupBadge: 'background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;',
-                        popupLabel: 'WARNING',
-                        mainColor: '#D97706',
-                        fillColor: '#F59E0B',
-                        isHigh: false
-                    };
+                    return { modalBadge: 'bg-amber-100 text-amber-800 border border-amber-300', popupBadge: 'background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;', popupLabel: 'WARNING', mainColor: '#D97706', fillColor: '#F59E0B', isHigh: false };
                 }
                 if (normalizedType.startsWith('Shift Ended / Driver Logged Out')) {
-                    return {
-                        modalBadge: 'bg-blue-100 text-blue-800 border border-blue-300',
-                        popupBadge: 'background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;',
-                        popupLabel: 'INFO',
-                        mainColor: '#2563EB',
-                        fillColor: '#3B82F6',
-                        isHigh: false
-                    };
+                    return { modalBadge: 'bg-blue-100 text-blue-800 border border-blue-300', popupBadge: 'background:#DBEAFE;color:#1E40AF;border:1px solid #93C5FD;', popupLabel: 'INFO', mainColor: '#2563EB', fillColor: '#3B82F6', isHigh: false };
                 }
                 if (normalizedType.startsWith('Monitoring Interrupted')) {
-                    return {
-                        modalBadge: 'bg-rose-100 text-rose-800 border border-rose-300',
-                        popupBadge: 'background:#FFE4E6;color:#9F1239;border:1px solid #FDA4AF;',
-                        popupLabel: 'TAMPER ALERT',
-                        mainColor: '#E11D48',
-                        fillColor: '#F43F5E',
-                        isHigh: true
-                    };
+                    return { modalBadge: 'bg-rose-100 text-rose-800 border border-rose-300', popupBadge: 'background:#FFE4E6;color:#9F1239;border:1px solid #FDA4AF;', popupLabel: 'TAMPER ALERT', mainColor: '#E11D48', fillColor: '#F43F5E', isHigh: true };
                 }
-
                 const isHigh = severity === 'high';
                 return {
-                    modalBadge: isHigh
-                        ? 'bg-red-50 text-red-700 border border-red-200'
-                        : 'bg-amber-50 text-amber-700 border border-amber-200',
-                    popupBadge: isHigh
-                        ? 'background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;'
-                        : 'background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;',
+                    modalBadge: isHigh ? 'bg-red-50 text-red-700 border border-red-200' : 'bg-amber-50 text-amber-700 border border-amber-200',
+                    popupBadge: isHigh ? 'background:#FEF2F2;color:#B91C1C;border:1px solid #FECACA;' : 'background:#FFFBEB;color:#B45309;border:1px solid #FDE68A;',
                     popupLabel: isHigh ? 'HIGH RISK' : 'ALERT',
                     mainColor: isHigh ? '#DC2626' : '#D97706',
                     fillColor: isHigh ? '#EF4444' : '#F59E0B',
@@ -661,21 +614,17 @@
             }
 
             window.closeFlaggedPointsModal = function () {
-                const modal = document.getElementById('flaggedPointsModal');
-                if (modal) modal.classList.add('hidden');
+                document.getElementById('flaggedPointsModal')?.classList.add('hidden');
             };
 
             window.focusFlaggedPoint = function (index) {
                 const entry = leafletMarkers[index];
                 if (!entry) return;
                 window.closeFlaggedPointsModal();
-                const mapEl = document.getElementById('map');
-                if (mapEl) mapEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                document.getElementById('map')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
                 if (map) {
                     map.setView([entry.lat, entry.lng], 15, { animate: true });
-                    setTimeout(() => {
-                        if (entry.marker) entry.marker.openPopup();
-                    }, 300);
+                    setTimeout(() => { if (entry.marker) entry.marker.openPopup(); }, 300);
                 }
             };
 
@@ -694,7 +643,6 @@
                         const item = entry.item || {};
                         const style = getViolationStyle(item.violation_type, item.severity);
                         const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(entry.lat)},${encodeURIComponent(entry.lng)}`;
-
                         return `
                             <tr class="hover:bg-slate-50/70">
                                 <td class="px-4 py-3 font-semibold text-slate-500">#${idx + 1}</td>
@@ -707,41 +655,27 @@
                                     <div class="text-[11px] text-slate-400">${escapeHtml(item.recorded_at || 'Synced Telemetry')}</div>
                                 </td>
                                 <td class="px-4 py-3 font-mono text-[11px]">
-                                    <a href="${mapsUrl}" target="_blank" class="text-[#465FFF] hover:underline">
-                                        ${entry.lat.toFixed(5)}, ${entry.lng.toFixed(5)}
-                                    </a>
+                                    <a href="${mapsUrl}" target="_blank" class="text-[#465FFF] hover:underline">${entry.lat.toFixed(5)}, ${entry.lng.toFixed(5)}</a>
                                 </td>
                                 <td class="px-4 py-3 text-right whitespace-nowrap">
-                                    <button type="button" onclick="window.focusFlaggedPoint(${idx})"
-                                        class="px-3 py-1.5 rounded-lg bg-[#ECF3FF] hover:bg-blue-100 text-[#465FFF] font-semibold transition">
-                                        Locate on Map
-                                    </button>
+                                    <button type="button" onclick="window.focusFlaggedPoint(${idx})" class="px-3 py-1.5 rounded-lg bg-[#ECF3FF] hover:bg-blue-100 text-[#465FFF] font-semibold transition">Locate on Map</button>
                                 </td>
                             </tr>
                         `;
                     }).join('');
                 }
-
                 modal.classList.remove('hidden');
             };
 
             window.openDeleteViolationModal = function (actionUrl, driverName, violationType, recordedAt) {
                 const form = document.getElementById('deleteViolationForm');
-                const driverEl = document.getElementById('deleteViolationDriver');
-                const typeEl = document.getElementById('deleteViolationType');
-                const timeEl = document.getElementById('deleteViolationTime');
                 const btn = document.getElementById('deleteViolationSubmitBtn');
-                const modal = document.getElementById('deleteViolationModal');
-
                 if (form) form.action = actionUrl;
-                if (driverEl) driverEl.textContent = driverName || 'this driver';
-                if (typeEl) typeEl.textContent = violationType || 'Drowsiness Alert';
-                if (timeEl) timeEl.textContent = recordedAt || '';
-                if (btn) {
-                    btn.disabled = false;
-                    btn.textContent = 'Yes, Delete Log';
-                }
-                if (modal) modal.classList.remove('hidden');
+                document.getElementById('deleteViolationDriver').textContent = driverName || 'this driver';
+                document.getElementById('deleteViolationType').textContent = violationType || 'Drowsiness Alert';
+                document.getElementById('deleteViolationTime').textContent = recordedAt || '';
+                if (btn) { btn.disabled = false; btn.textContent = 'Yes, Delete Log'; }
+                document.getElementById('deleteViolationModal')?.classList.remove('hidden');
             };
 
             window.closeDeleteViolationModal = function () {
@@ -760,10 +694,7 @@
                 if (delForm) {
                     delForm.addEventListener('submit', function () {
                         const btn = document.getElementById('deleteViolationSubmitBtn');
-                        if (btn) {
-                            btn.disabled = true;
-                            btn.textContent = 'Deleting...';
-                        }
+                        if (btn) { btn.disabled = true; btn.textContent = 'Deleting...'; }
                     });
                 }
 
@@ -771,7 +702,6 @@
                     if (typeof L === 'undefined' || !document.getElementById('map')) return;
 
                     map = L.map('map').setView(defaultCenter, 10);
-
                     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                         attribution: '© OpenStreetMap contributors',
                         maxZoom: 18,
@@ -781,20 +711,9 @@
                     const rawHeatData = @json($heatmapData ?? []);
 
                     if ((!Array.isArray(markersData) || markersData.length === 0) && Array.isArray(rawHeatData) && rawHeatData.length > 0) {
-                        markersData = rawHeatData
-                            .filter(pt => Array.isArray(pt) && pt.length >= 2)
-                            .map((pt, i) => ({
-                                id: i + 1,
-                                lat: Number(pt[0]),
-                                lng: Number(pt[1]),
-                                driver: 'Synced PUV Log',
-                                license: 'N/A',
-                                plate: 'N/A',
-                                violation_type: 'Drowsiness Alert',
-                                speed: '0.0',
-                                recorded_at: 'Synced Log',
-                                severity: 'high',
-                            }));
+                        markersData = rawHeatData.filter(pt => Array.isArray(pt) && pt.length >= 2).map((pt, i) => ({
+                            id: i + 1, lat: Number(pt[0]), lng: Number(pt[1]), driver: 'Synced PUV Log', license: 'N/A', plate: 'N/A', violation_type: 'Drowsiness Alert', speed: '0.0', recorded_at: 'Synced Log', severity: 'high',
+                        }));
                     }
 
                     const bounds = [];
@@ -807,73 +726,37 @@
                             if (Number.isNaN(lat) || Number.isNaN(lng)) return;
 
                             bounds.push([lat, lng]);
-
                             const style = getViolationStyle(item.violation_type, item.severity);
-                            const isHigh = style.isHigh;
-                            const mainColor = style.mainColor;
-                            const fillColor = style.fillColor;
 
-                            const outerZone = L.circleMarker([lat, lng], {
-                                radius: isHigh ? 22 : 16,
-                                stroke: false,
-                                fillColor: fillColor,
-                                fillOpacity: 0.08,
-                                interactive: false,
-                            }).addTo(map);
+                            const outerZone = L.circleMarker([lat, lng], { radius: style.isHigh ? 22 : 16, stroke: false, fillColor: style.fillColor, fillOpacity: 0.08, interactive: false }).addTo(map);
+                            const innerZone = L.circleMarker([lat, lng], { radius: style.isHigh ? 13 : 10, color: style.mainColor, weight: 1, opacity: 0.35, fillColor: style.fillColor, fillOpacity: 0.12, interactive: false }).addTo(map);
+                            zoneCircles.push({ outer: outerZone, inner: innerZone, isHigh: style.isHigh });
 
-                            const innerZone = L.circleMarker([lat, lng], {
-                                radius: isHigh ? 13 : 10,
-                                color: mainColor,
-                                weight: 1,
-                                opacity: 0.35,
-                                fillColor: fillColor,
-                                fillOpacity: 0.12,
-                                interactive: false,
-                            }).addTo(map);
-
-                            zoneCircles.push({ outer: outerZone, inner: innerZone, isHigh });
-
-                            const marker = L.circleMarker([lat, lng], {
-                                radius: isHigh ? 9 : 7,
-                                color: '#FFFFFF',
-                                weight: 2.5,
-                                opacity: 1,
-                                fillColor: mainColor,
-                                fillOpacity: 0.95,
-                            }).addTo(map);
-
+                            const marker = L.circleMarker([lat, lng], { radius: style.isHigh ? 9 : 7, color: '#FFFFFF', weight: 2.5, opacity: 1, fillColor: style.mainColor, fillOpacity: 0.95 }).addTo(map);
                             const mapsUrl = `https://maps.google.com/?q=${encodeURIComponent(lat)},${encodeURIComponent(lng)}`;
 
                             marker.bindPopup(`
                                 <div style="min-width:210px;font-family:Inter,sans-serif;font-size:12px;line-height:1.45;">
                                     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
                                         <strong style="color:#0F172A;font-size:13px;">${escapeHtml(item.violation_type)}</strong>
-                                        <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${style.popupBadge}">
-                                            ${style.popupLabel}
-                                        </span>
+                                        <span style="padding:2px 7px;border-radius:999px;font-size:10px;font-weight:700;${style.popupBadge}">${style.popupLabel}</span>
                                     </div>
                                     <div style="color:#334155;"><strong>Driver:</strong> ${escapeHtml(item.driver)}</div>
                                     <div style="color:#475569;"><strong>License:</strong> ${escapeHtml(item.license)} • <strong>Plate:</strong> ${escapeHtml(item.plate)}</div>
                                     <div style="color:#475569;"><strong>Speed:</strong> ${escapeHtml(item.speed)} km/h</div>
                                     <div style="color:#64748B;font-size:11px;margin-top:4px;">${escapeHtml(item.recorded_at)}</div>
                                     <div style="margin-top:8px;padding-top:6px;border-top:1px solid #E2E8F0;">
-                                        <a href="${mapsUrl}" target="_blank" style="color:#465FFF;font-weight:600;text-decoration:none;">
-                                            Open in Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)}) →
-                                        </a>
+                                        <a href="${mapsUrl}" target="_blank" style="color:#465FFF;font-weight:600;text-decoration:none;">Open in Google Maps (${lat.toFixed(4)}, ${lng.toFixed(4)}) →</a>
                                     </div>
                                 </div>
                             `);
-
                             leafletMarkers.push({ marker, lat, lng, item });
                         });
 
-                        if (bounds.length === 1) {
-                            map.setView(bounds[0], 13);
-                        } else if (bounds.length > 1) {
-                            map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
-                        }
+                        if (bounds.length === 1) map.setView(bounds[0], 13);
+                        else if (bounds.length > 1) map.fitBounds(bounds, { padding: [35, 35], maxZoom: 13 });
 
-                       const jumpContainer = document.getElementById('hotspotJumpButtons');
+                        const jumpContainer = document.getElementById('hotspotJumpButtons');
                         if (jumpContainer) {
                             jumpContainer.innerHTML = '';
                             if (leafletMarkers.length > 0) {
@@ -907,12 +790,12 @@
                                 });
                             }
                         }
+                    }
 
                     function updateZoneSizes() {
                         const zoom = map.getZoom();
                         const scale = zoom >= 15 ? 0.45 : zoom >= 13 ? 0.65 : zoom >= 11 ? 0.85 : 1;
                         const opacityScale = zoom >= 15 ? 0.5 : 1;
-
                         zoneCircles.forEach((z) => {
                             z.outer.setRadius((z.isHigh ? 22 : 16) * scale);
                             z.outer.setStyle({ fillOpacity: 0.08 * opacityScale });
@@ -923,10 +806,7 @@
 
                     map.on('zoomend', updateZoneSizes);
                     updateZoneSizes();
-
-                    setTimeout(() => {
-                        if (map) map.invalidateSize();
-                    }, 300);
+                    setTimeout(() => { if (map) map.invalidateSize(); }, 300);
                 } catch (err) {
                     console.error('Leaflet map error:', err);
                 }
@@ -934,7 +814,7 @@
         })();
     </script>
 
-    <!-- Chart.js Donut Script (Consistent Color Coding) -->
+    <!-- Chart.js Donut Script -->
     <script>
         const breakdownLabels = @json($violationBreakdown->pluck('violation_type'));
         const breakdownCounts = @json($violationBreakdown->pluck('total'));
@@ -945,19 +825,9 @@
                 type: 'doughnut',
                 data: {
                     labels: breakdownLabels,
-                    datasets: [{
-                        data: breakdownCounts,
-                        backgroundColor: breakdownColors,
-                        borderWidth: 0,
-                        hoverOffset: 4
-                    }]
+                    datasets: [{ data: breakdownCounts, backgroundColor: breakdownColors, borderWidth: 0, hoverOffset: 4 }]
                 },
-                options: {
-                    cutout: '72%',
-                    plugins: {
-                        legend: { display: false }
-                    }
-                }
+                options: { cutout: '72%', plugins: { legend: { display: false } } }
             });
         }
     </script>
@@ -966,7 +836,6 @@
     <script>
         (function () {
             const suggestUrl = "{{ route('dashboard.suggestions') }}";
-
             function esc(str) {
                 const m = { '&': '&' + 'amp;', '<': '&' + 'lt;', '>': '&' + 'gt;', '"': '&' + 'quot;', "'": '&' + '#039;' };
                 return String(str ?? '').replace(/[&<>"']/g, c => m[c]);
@@ -976,31 +845,18 @@
                 const scope = input.dataset.autosuggest || 'dashboard';
                 const menu = input.parentElement.querySelector('.autosuggest-menu');
                 if (!menu) return;
-
                 let debounceTimer = null;
 
                 input.addEventListener('input', function () {
                     const q = this.value.trim();
                     clearTimeout(debounceTimer);
-
-                    if (q.length < 1) {
-                        menu.classList.add('hidden');
-                        menu.innerHTML = '';
-                        return;
-                    }
+                    if (q.length < 1) { menu.classList.add('hidden'); menu.innerHTML = ''; return; }
 
                     debounceTimer = setTimeout(async () => {
                         try {
-                            const res = await fetch(`${suggestUrl}?scope=${encodeURIComponent(scope)}&q=${encodeURIComponent(q)}`, {
-                                headers: { 'X-Requested-With': 'XMLHttpRequest' }
-                            });
+                            const res = await fetch(`${suggestUrl}?scope=${encodeURIComponent(scope)}&q=${encodeURIComponent(q)}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
                             const items = await res.json();
-
-                            if (!Array.isArray(items) || items.length === 0) {
-                                menu.classList.add('hidden');
-                                menu.innerHTML = '';
-                                return;
-                            }
+                            if (!Array.isArray(items) || items.length === 0) { menu.classList.add('hidden'); menu.innerHTML = ''; return; }
 
                             menu.innerHTML = items.map((item) => `
                                 <button type="button" data-val="${esc(item.value)}"
@@ -1020,33 +876,26 @@
                                     input.closest('form')?.submit();
                                 });
                             });
-
                             menu.classList.remove('hidden');
-                        } catch (e) {
-                            menu.classList.add('hidden');
-                        }
+                        } catch (e) { menu.classList.add('hidden'); }
                     }, 180);
                 });
 
                 document.addEventListener('click', (e) => {
-                    if (!input.parentElement.contains(e.target)) {
-                        menu.classList.add('hidden');
-                    }
+                    if (!input.parentElement.contains(e.target)) menu.classList.add('hidden');
                 });
             });
         })();
     </script>
 
-    <!-- Auto-Refresh Script -->
+    <!-- Auto-Refresh, Scroll Preservation, Idle Auto-Logout & Smooth AJAX Pagination -->
     <script>
         const toggle = document.getElementById('autoRefreshToggle');
         let refreshTimer = null;
-
         if (localStorage.getItem('driveguard_live') === 'true') {
             toggle.checked = true;
             refreshTimer = setInterval(() => window.location.reload(), 15000);
         }
-
         toggle.addEventListener('change', function () {
             if (this.checked) {
                 localStorage.setItem('driveguard_live', 'true');
@@ -1056,45 +905,31 @@
                 clearInterval(refreshTimer);
             }
         });
-    </script>
 
-    <!-- Preserve Scroll Position After Refresh / Form Submit -->
-    <script>
         (function () {
             const scrollKey = 'driveguard_scroll_' + window.location.pathname;
-            window.addEventListener('beforeunload', function () {
-                sessionStorage.setItem(scrollKey, String(window.scrollY));
-            });
+            window.addEventListener('beforeunload', () => sessionStorage.setItem(scrollKey, String(window.scrollY)));
             const savedScroll = sessionStorage.getItem(scrollKey);
             if (savedScroll !== null) {
                 if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-                window.addEventListener('load', function () {
+                window.addEventListener('load', () => {
                     window.scrollTo(0, parseInt(savedScroll, 10) || 0);
                     sessionStorage.removeItem(scrollKey);
                 });
             }
         })();
-    </script>
 
-    <!-- Idle Auto-Logout Security (15 Minutes of Inactivity) -->
-    <script>
         (function () {
             const IDLE_LIMIT_MS = 15 * 60 * 1000;
             let idleTimer = null;
             function resetIdleTimer() {
                 clearTimeout(idleTimer);
-                idleTimer = setTimeout(() => {
-                    document.getElementById('logoutForm')?.submit();
-                }, IDLE_LIMIT_MS);
+                idleTimer = setTimeout(() => document.getElementById('logoutForm')?.submit(), IDLE_LIMIT_MS);
             }
-            ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => {
-                document.addEventListener(evt, resetIdleTimer, { passive: true });
-            });
+            ['mousemove', 'mousedown', 'keydown', 'scroll', 'touchstart'].forEach((evt) => document.addEventListener(evt, resetIdleTimer, { passive: true }));
             resetIdleTimer();
         })();
-    </script>
-    <!-- Smooth AJAX Pagination for Recent Violation Logs -->
-    <script>
+
         (function () {
             document.addEventListener('click', async function (e) {
                 const link = e.target.closest('#recentViolationsCard nav a[href]');
